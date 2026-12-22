@@ -189,12 +189,7 @@ public class CmdExecutorHandler {
         VirtualThreadScheduler.runTaskAsync(() -> {
             if (commandSender instanceof Player player) {
                 if(player.hasPermission(PlayerPermsEnum.FINDITEM_RELOAD.value()) || player.hasPermission(PlayerPermsEnum.FINDITEM_ADMIN.value())) {
-                    FindItemAddOn.getScheduler().runNextTick(t -> {
-                        ConfigSetup.reloadConfig();
-                        ConfigSetup.checkForMissingProperties();
-                        ConfigSetup.saveConfig();
-                        FindItemAddOn.initConfigProvider();
-                    });
+                    reloadConfigAndWarps();
                     PlayerUtil.sendMessage(player, getPluginPrefix() + "&aConfig reloaded!");
                     var allServerShops = FindItemAddOn.getQsApiInstance().getAllShops();
                     if(allServerShops.isEmpty()) {
@@ -202,25 +197,29 @@ public class CmdExecutorHandler {
                     } else {
                         PlayerUtil.sendMessage(player, getPluginPrefix() + "&aFound &e" + allServerShops.size() + " &ashops on the server.");
                     }
-                    WarpUtils.updateWarps();
                 } else {
                     PlayerUtil.sendMessage(player, getPluginPrefix() + NO_PERMISSION);
                 }
             } else {    // commandSender is console
-                FindItemAddOn.getScheduler().runNextTick(t -> {
-                    ConfigSetup.reloadConfig();
-                    ConfigSetup.checkForMissingProperties();
-                    ConfigSetup.saveConfig();
-                    FindItemAddOn.initConfigProvider();
-                });
+                reloadConfigAndWarps();
                 var allServerShops = FindItemAddOn.getQsApiInstance().getAllShops();
                 if(allServerShops.isEmpty()) {
                     Logger.logWarning("&6Found &e0 &6shops on the server. If you ran &e/qs reload &6recently, please restart your server!");
                 } else {
                     Logger.logInfo("&aFound &e" + allServerShops.size() + " &ashops on the server.");
                 }
-                WarpUtils.updateWarps();
             }
+        });
+    }
+
+    private void reloadConfigAndWarps() {
+        FindItemAddOn.getScheduler().runNextTick(t -> {
+            ConfigSetup.reloadConfig();
+            ConfigSetup.checkForMissingProperties();
+            ConfigSetup.saveConfig();
+            FindItemAddOn.initConfigProvider();
+            // Only now is the new nearest-warp-mode known
+            VirtualThreadScheduler.runTaskAsync(WarpUtils::updateWarps);
         });
     }
 
