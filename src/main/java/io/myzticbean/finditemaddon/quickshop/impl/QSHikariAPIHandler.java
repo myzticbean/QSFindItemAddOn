@@ -42,6 +42,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.type.WallSign;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -281,6 +282,10 @@ public class QSHikariAPIHandler implements QSApi<QuickShopAPI, Shop> {
     }
 
     public Shop findShopAtLocation(Block block) {
+        // QuickShop doesn't resolve a shop from its sign here, so use the block the sign hangs on
+        if (block.getBlockData() instanceof WallSign sign) {
+            block = block.getRelative(sign.getFacing().getOppositeFace());
+        }
         Location loc = block.getLocation(); // Simpler way to get location
 
         // Try getting shop directly first
@@ -311,12 +316,23 @@ public class QSHikariAPIHandler implements QSApi<QuickShopAPI, Shop> {
     @Override
     public List<ShopSearchActivityModel> syncShopsListForStorage(List<ShopSearchActivityModel> globalShopsList) {
         long start = System.currentTimeMillis();
-        // copy all shops from shops list in API to a temp globalShopsList
-        // now check shops from temp globalShopsList in current globalShopsList and pull playerVisit data
+        // Index the persisted shop list by location+owner key for O(1) lookup. First entry wins, as in
+        // ShopSearchActivityStorageUtil: QuickShop fires ShopCreateEvent more than once per shop.
+        // Up to 2.0.8.2 newly created shops were saved with the owner's name instead of the UUID.
+        // Those entries get a key without owner and are matched by location only.
+        Map<String, ShopSearchActivityModel> globalShopsMap = HashMap.newHashMap(globalShopsList.size());
+        for (ShopSearchActivityModel shop_global : globalShopsList) {
+            if (shop_global != null) {
+                String owner = shop_global.getShopOwnerUUID();
+                boolean isUuid = owner != null && owner.length() == 36; // player names are never this long
+                globalShopsMap.putIfAbsent(shopKey(shop_global, isUuid ? owner : ""), shop_global);
+            }
+        }
+        // Rebuild the list from the live shops, pulling saved visit/hidden state from the index if it exists
         List<ShopSearchActivityModel> tempGlobalShopsList = new ArrayList<>();
         getAllShops().forEach(shopItem -> {
             Location shopLoc = shopItem.bukkitLocation();
-            tempGlobalShopsList.add(new ShopSearchActivityModel(
+            ShopSearchActivityModel shopTemp = new ShopSearchActivityModel(
                     shopLoc.getWorld().getName(),
                     shopLoc.getX(),
                     shopLoc.getY(),
@@ -326,31 +342,23 @@ public class QSHikariAPIHandler implements QSApi<QuickShopAPI, Shop> {
                     convertQUserToUUID(shopItem.getOwner()).toString(),
                     new ArrayList<>(),
                     false
-            ));
-        });
-
-        // Index the persisted shop list by location+owner key for O(1) lookup
-        Map<String, ShopSearchActivityModel> globalShopsMap = HashMap.newHashMap(globalShopsList.size());
-        for (ShopSearchActivityModel shop_global : globalShopsList) {
-            if (shop_global != null) {
-                globalShopsMap.put(shopKey(shop_global), shop_global);
+            );
+            ShopSearchActivityModel shopGlobal = globalShopsMap.get(shopKey(shopTemp, shopTemp.getShopOwnerUUID()));
+            if (shopGlobal == null) {
+                shopGlobal = globalShopsMap.get(shopKey(shopTemp, ""));
             }
-        }
-        // For each live shop, pull saved visit/hidden state from the index if it exists.
-        // remove() is used so each persisted entry is consumed at most once.
-        for (ShopSearchActivityModel shopTemp : tempGlobalShopsList) {
-            ShopSearchActivityModel shopGlobal = globalShopsMap.remove(shopKey(shopTemp));
             if (shopGlobal != null) {
                 shopTemp.setPlayerVisitList(shopGlobal.getPlayerVisitList());
                 shopTemp.setHiddenFromSearch(shopGlobal.isHiddenFromSearch());
             }
-        }
+            tempGlobalShopsList.add(shopTemp);
+        });
         Logger.logDebugInfo("Shops List sync complete. Time took: " + (System.currentTimeMillis() - start) + "ms.");
         return tempGlobalShopsList;
     }
 
-    private static String shopKey(ShopSearchActivityModel shop) {
-        return shop.getWorldName().toLowerCase() + ":" + shop.getX() + ":" + shop.getY() + ":" + shop.getZ() + ":" + shop.getShopOwnerUUID().toLowerCase();
+    private static String shopKey(ShopSearchActivityModel shop, String owner) {
+        return shop.getWorldName().toLowerCase() + ":" + shop.getX() + ":" + shop.getY() + ":" + shop.getZ() + ":" + owner.toLowerCase();
     }
 
     /**
@@ -395,7 +403,7 @@ public class QSHikariAPIHandler implements QSApi<QuickShopAPI, Shop> {
         }
     }
 
-    private UUID convertQUserToUUID(QUser qUser) {
+    public static UUID convertQUserToUUID(QUser qUser) {
         Optional<UUID> uuid = qUser.getUniqueIdOptional();
         if (uuid.isPresent()) {
             return uuid.get();
