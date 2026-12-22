@@ -9,6 +9,7 @@ Bukkit/Paper plugin that adds a `/finditem` command for searching items across a
 ## Build & Run
 
 - Build: `mvn clean package` — produces the shaded jar in `target/`.
+- Dependency upgrades: follow `docs/MAINTENANCE.md` (version-check script, per-dependency sources and gotchas, smoke-test and release checklist).
 - Tests: JUnit 5 + Mockito under `src/test/java`, run by `mvn test` (and therefore by `mvn package` and both CI workflows). Plugin statics (`FindItemAddOn.getQsApiInstance()`, `getConfigProvider()`, `getPlatformBridge()`, `HiddenShopStorageUtil`) are faked with `mockStatic`; Surefire loads Mockito as a `-javaagent` for this. Any test that mocks a QuickShop-Hikari API type must call `FakeBukkit.install()` first — `Shop`'s static initializer looks up the QS plugin through `Bukkit.getServicesManager()`. Coverage is still thin, so real verification remains dropping the jar into a Paper/Folia server with QuickShop-Hikari installed.
 - `maven-shade-plugin` relocates `com.tcoded.folialib` → `io.myzticbean.finditemaddon.shaded.folialib` and `org.bstats` → `...shaded.metrics`. Never reference unshaded packages in new code.
 - `pom.xml` has commented-out `<outputDirectory>` entries in `maven-jar-plugin` intended to auto-copy the jar into a local test server's `plugins/` folder — uncomment the relevant one for your OS when iterating locally, but **never commit it uncommented**; both `.github/workflows/*.yml` fail the build immediately if it's active (a real incident: this shipped active once and broke CI by placing the jar outside `target/`).
@@ -38,7 +39,7 @@ Built on `me.kodysimpson.simpapi.command.CommandManager` (SimpAPI). Subcommand c
 Hidden/visited-shop state is serialized to JSON under the plugin data folder by `utils/json/ShopSearchActivityStorageUtil` (Jackson with `jsr310`). On startup, `migrateHiddenShopsToShopsJson()` migrates the pre-2.0 `hiddenShops.json` format — keep this migration intact. `onDisable` saves the file.
 
 ### Optional integrations
-Each lives in `dependencies/` as a static setup-and-check class: `PlayerWarpsPlugin`, `EssentialsXPlugin`, `WGPlugin` (WorldGuard), `ResidencePlugin`, `BentoBoxPlugin`, plus GriefPrevention support in utils. The pattern is: `setup()` checks `Bukkit.getPluginManager()`, caches the API handle, and sets an `isEnabled` flag. Always gate integration code behind that flag. EssentialsX warps are refreshed on a 15-minute schedule (`scheduledtasks/Task15MinInterval`) because per-query lookups are too expensive.
+Each lives in `dependencies/` as a static setup-and-check class: `PlayerWarpsPlugin`, `EssentialsXPlugin`, `WGPlugin` (WorldGuard), `ResidencePlugin`, `BentoBoxPlugin`. The pattern is: `setup()` checks `Bukkit.getPluginManager()`, caches the API handle, and sets an `isEnabled` flag. Always gate integration code behind that flag. EssentialsX warps are refreshed on a 15-minute schedule (`scheduledtasks/Task15MinInterval`) because per-query lookups are too expensive.
 
 ### Concurrency
 - Scheduling: always via `FindItemAddOn.getScheduler()` (FoliaLib `PlatformScheduler`) — `runNextTick`, `runTimerAsync`, region-aware variants. Never use raw Bukkit scheduler.
@@ -56,9 +57,6 @@ All permission nodes are declared in `models/enums/PlayerPermsEnum`. Use `Player
 
 ### Enums
 `models/enums/` holds cross-cutting enums: `PlayerPermsEnum` (permissions), `ShopLorePlaceholdersEnum` (GUI lore placeholders like `{ITEM_PRICE}`, `{SHOP_OWNER}`, `{NEAREST_WARP}`), `CustomCmdPlaceholdersEnum` (placeholders for custom TP commands), and `NearestWarpModeEnum`.
-
-### GriefPrevention
-GriefPrevention is a Maven dependency but is **not** listed in `plugin.yml`'s `softdepend`. Its integration is handled in utils (not in `dependencies/`), making it the odd one out — do not follow the `dependencies/` pattern for it.
 
 ### MenuListener threading
 As of v2.0.8.0, `MenuListener` handles `InventoryClickEvent` asynchronously. Any GUI click logic that touches Bukkit APIs must be dispatched back to the main/region thread via `FindItemAddOn.getScheduler()`.

@@ -29,7 +29,6 @@ import lombok.experimental.UtilityClass;
 import org.maxgamer.quickshop.api.shop.Shop;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -99,8 +98,7 @@ public class HiddenShopStorageUtil {
         Gson gson = new Gson();
         File file = new File(FindItemAddOn.getInstance().getDataFolder().getAbsolutePath() + "/" + HIDDEN_SHOP_STORAGE_JSON_FILE_NAME);
         if(file.exists()) {
-            try {
-                Reader reader = new FileReader(file);
+            try (Reader reader = new FileReader(file)) {
                 HiddenShopModel[] h = gson.fromJson(reader, HiddenShopModel[].class);
                 if(h != null) {
                     hiddenShopsList = new ArrayList<>(Arrays.asList(h));
@@ -109,8 +107,8 @@ public class HiddenShopStorageUtil {
                     hiddenShopsList = new ArrayList<>();
                 }
                 Logger.logInfo("Loaded hidden shops from file");
-            } catch (FileNotFoundException e) {
-                e.printStackTrace();
+            } catch (IOException e) {
+                Logger.logError("Failed to load hidden shops from file", e);
             }
         }
     }
