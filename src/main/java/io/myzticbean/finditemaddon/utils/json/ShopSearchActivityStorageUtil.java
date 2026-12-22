@@ -24,6 +24,7 @@ import io.myzticbean.finditemaddon.FindItemAddOn;
 import io.myzticbean.finditemaddon.models.HiddenShopModel;
 import io.myzticbean.finditemaddon.models.PlayerShopVisitModel;
 import io.myzticbean.finditemaddon.models.ShopSearchActivityModel;
+import io.myzticbean.finditemaddon.quickshop.impl.QSHikariAPIHandler;
 import io.myzticbean.finditemaddon.utils.async.VirtualThreadScheduler;
 import io.myzticbean.finditemaddon.utils.log.Logger;
 import lombok.Getter;
@@ -36,7 +37,6 @@ import org.jetbrains.annotations.NotNull;
 
 import org.jetbrains.annotations.Nullable;
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -185,7 +185,7 @@ public class ShopSearchActivityStorageUtil {
                 shop.bukkitLocation().getZ(),
                 shop.bukkitLocation().getPitch(),
                 shop.bukkitLocation().getYaw(),
-                shop.getOwner().toString(),
+                QSHikariAPIHandler.convertQUserToUUID(shop.getOwner()).toString(),
                 new ArrayList<>(),
                 false
         );
@@ -212,8 +212,7 @@ public class ShopSearchActivityStorageUtil {
         Gson gson = new GsonBuilder().create();
         File file = new File(getShopJsonFilePath());
         if(file.exists()) {
-            try {
-                Reader reader = new FileReader(file);
+            try (Reader reader = new FileReader(file)) {
                 ShopSearchActivityModel[] shopsArray = gson.fromJson(reader, ShopSearchActivityModel[].class);
                 if(shopsArray != null) {
                     // Filter out any null elements from the array
@@ -225,7 +224,7 @@ public class ShopSearchActivityStorageUtil {
                     setGlobalShopsList(List.of());
                 }
                 Logger.logInfo("Loaded shops from file");
-            } catch (FileNotFoundException e) {
+            } catch (IOException e) {
                 Logger.logError("Failed to load shops from file", e);
             }
         }
