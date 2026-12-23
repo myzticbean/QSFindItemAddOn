@@ -1,0 +1,15 @@
+{
+  "name": "qsfinditemaddon-smoke-test",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end smoke and regression tests for QSFindItemAddOn (Mineflayer bots + a throwaway server)",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "dependencies": {
+    "mineflayer": "4.39.1",
+    "prismarine-nbt": "2.8.0",
+    "vec3": "0.2.0",
+    "yaml": "2.9.1"
+  }
+}

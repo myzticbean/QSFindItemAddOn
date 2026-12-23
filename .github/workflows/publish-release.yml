@@ -84,6 +84,10 @@ jobs:
             full_version="${base_version}-${{ github.run_number }}"
             version_type="beta"
           else
+            if [[ "${{ github.ref }}" != "refs/heads/master" ]]; then
+              echo "release_type is 'release' but the workflow was triggered from '${{ github.ref_name }}', not the master branch" >&2
+              exit 1
+            fi
             if [[ "$base_version" == *-SNAPSHOT ]]; then
               echo "release_type is 'release' but pom.xml version ($base_version) still has a -SNAPSHOT suffix" >&2
               exit 1
@@ -140,6 +144,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.build.outputs.full_version }}
+          target_commitish: ${{ github.sha }} # else the tag lands on the default branch
           name: ${{ needs.build.outputs.full_version }}
           body: ${{ needs.build.outputs.changelog }}
           files: target/QSFindItemAddOn-*.jar

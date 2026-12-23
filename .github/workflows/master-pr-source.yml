@@ -1,0 +1,21 @@
+# master only takes full releases, so only this repository's snapshot/** branches may be merged into it.
+# "Snapshot branches only" is a required check on master: renaming the job blocks every PR into master.
+
+name: Master PR Source
+
+on:
+  pull_request:
+    branches: [ "master" ]
+    types: [ opened, synchronize, reopened, edited ] # edited: the PR's base branch was changed
+
+permissions: {}
+
+jobs:
+  check:
+    name: Snapshot branches only
+    runs-on: ubuntu-latest
+    steps:
+      - if: github.event.pull_request.head.repo.full_name != github.repository || !startsWith(github.head_ref, 'snapshot/')
+        run: |
+          echo "::error::master only takes full releases. Please change this pull request's base branch to snapshot/v2.0: click Edit next to the title, then pick it in the base dropdown. Your change ships in a beta first, then in the next full release."
+          exit 1

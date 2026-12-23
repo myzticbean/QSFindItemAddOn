@@ -145,7 +145,7 @@ public class CmdExecutorHandler {
      */
     public void handleHideShop(CommandSender commandSender) {
         if(commandSender instanceof Player player) {
-            if(player.hasPermission(PlayerPermsEnum.FINDITEM_HIDESHOP.value())) {
+            if(player.hasPermission(PlayerPermsEnum.FINDITEM_HIDESHOP.value()) || PlayerPermsEnum.isAdmin(player)) {
                 Block playerLookAtBlock = player.getTargetBlock(null, 3);
                 Logger.logDebugInfo("TargetBlock found: " + playerLookAtBlock.getType());
                 hideHikariShop((com.ghostchu.quickshop.api.shop.Shop) FindItemAddOn.getQsApiInstance().findShopAtLocation(playerLookAtBlock), player);
@@ -164,7 +164,7 @@ public class CmdExecutorHandler {
      */
     public void handleRevealShop(CommandSender commandSender) {
         if (commandSender instanceof Player player) {
-            if(player.hasPermission(PlayerPermsEnum.FINDITEM_HIDESHOP.value())) {
+            if(player.hasPermission(PlayerPermsEnum.FINDITEM_HIDESHOP.value()) || PlayerPermsEnum.isAdmin(player)) {
                 Block playerLookAtBlock = player.getTargetBlock(null, 5);
                 if(playerLookAtBlock != null) {
                     Logger.logDebugInfo("TargetBlock found: " + playerLookAtBlock.getType());
@@ -189,12 +189,7 @@ public class CmdExecutorHandler {
         VirtualThreadScheduler.runTaskAsync(() -> {
             if (commandSender instanceof Player player) {
                 if(player.hasPermission(PlayerPermsEnum.FINDITEM_RELOAD.value()) || player.hasPermission(PlayerPermsEnum.FINDITEM_ADMIN.value())) {
-                    FindItemAddOn.getScheduler().runNextTick(t -> {
-                        ConfigSetup.reloadConfig();
-                        ConfigSetup.checkForMissingProperties();
-                        ConfigSetup.saveConfig();
-                        FindItemAddOn.initConfigProvider();
-                    });
+                    reloadConfigAndWarps();
                     PlayerUtil.sendMessage(player, getPluginPrefix() + "&aConfig reloaded!");
                     var allServerShops = FindItemAddOn.getQsApiInstance().getAllShops();
                     if(allServerShops.isEmpty()) {
@@ -202,25 +197,29 @@ public class CmdExecutorHandler {
                     } else {
                         PlayerUtil.sendMessage(player, getPluginPrefix() + "&aFound &e" + allServerShops.size() + " &ashops on the server.");
                     }
-                    WarpUtils.updateWarps();
                 } else {
                     PlayerUtil.sendMessage(player, getPluginPrefix() + NO_PERMISSION);
                 }
             } else {    // commandSender is console
-                FindItemAddOn.getScheduler().runNextTick(t -> {
-                    ConfigSetup.reloadConfig();
-                    ConfigSetup.checkForMissingProperties();
-                    ConfigSetup.saveConfig();
-                    FindItemAddOn.initConfigProvider();
-                });
+                reloadConfigAndWarps();
                 var allServerShops = FindItemAddOn.getQsApiInstance().getAllShops();
                 if(allServerShops.isEmpty()) {
                     Logger.logWarning("&6Found &e0 &6shops on the server. If you ran &e/qs reload &6recently, please restart your server!");
                 } else {
                     Logger.logInfo("&aFound &e" + allServerShops.size() + " &ashops on the server.");
                 }
-                WarpUtils.updateWarps();
             }
+        });
+    }
+
+    private void reloadConfigAndWarps() {
+        FindItemAddOn.getScheduler().runNextTick(t -> {
+            ConfigSetup.reloadConfig();
+            ConfigSetup.checkForMissingProperties();
+            ConfigSetup.saveConfig();
+            FindItemAddOn.initConfigProvider();
+            // Only now is the new nearest-warp-mode known
+            VirtualThreadScheduler.runTaskAsync(WarpUtils::updateWarps);
         });
     }
 
@@ -232,8 +231,8 @@ public class CmdExecutorHandler {
     private void hideHikariShop(com.ghostchu.quickshop.api.shop.Shop shop, Player player) {
         if(shop != null) {
             QSHikariAPIHandler qsHikariAPIHandler = (QSHikariAPIHandler) FindItemAddOn.getQsApiInstance();
-            // check if command runner same as shop owner
-            if(qsHikariAPIHandler.isShopOwnerCommandRunner(player, shop)) {
+            // shop owner or admin
+            if(qsHikariAPIHandler.isShopOwnerCommandRunner(player, shop) || PlayerPermsEnum.isAdmin(player)) {
                 if(!HiddenShopStorageUtil.isShopHidden(shop)) {
                     HiddenShopStorageUtil.handleShopSearchVisibilityAsync(shop, true);
                     PlayerUtil.sendMessage(player, getPluginPrefix() + FindItemAddOn.getConfigProvider().FIND_ITEM_CMD_SHOP_HIDE_SUCCESS_MSG);
@@ -256,8 +255,8 @@ public class CmdExecutorHandler {
     private void revealShop(com.ghostchu.quickshop.api.shop.Shop shop, Player player) {
         if(shop != null) {
             QSHikariAPIHandler qsHikariAPIHandler = (QSHikariAPIHandler) FindItemAddOn.getQsApiInstance();
-            // check if command runner same as shop owner
-            if(qsHikariAPIHandler.isShopOwnerCommandRunner(player, shop)) {
+            // shop owner or admin
+            if(qsHikariAPIHandler.isShopOwnerCommandRunner(player, shop) || PlayerPermsEnum.isAdmin(player)) {
                 if(HiddenShopStorageUtil.isShopHidden(shop)) {
                     HiddenShopStorageUtil.handleShopSearchVisibilityAsync(shop, false);
                     PlayerUtil.sendMessage(player, getPluginPrefix() + FindItemAddOn.getConfigProvider().FIND_ITEM_CMD_SHOP_REVEAL_SUCCESS_MSG);
