@@ -1,0 +1,43 @@
+# Fork pull requests are developed on master, but collected in the contributions branch:
+# - a fork's pull request into master is moved to contributions
+# - every push to master is brought into contributions
+# GitHub reads the redirect from master only, so changes to it take effect once they reach master.
+
+name: Contributions
+
+on:
+  # Has write access, also for forks: never check out or run code from the pull request here
+  pull_request_target:
+    branches: [ "test/sync-source" ]
+    types: [ opened, reopened, edited ]
+  push:
+    branches: [ "test/sync-source" ]
+
+permissions: {}
+
+jobs:
+  redirect:
+    name: Move fork PR to contributions
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$PR" -f base=test/sync-target --silent
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+
+  sync:
+    name: Sync contributions with master
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Fast-forward, or merge if contributions has changes that are not in master yet. Fails on a merge conflict.
+      - run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/test/sync-target" -f sha="$GITHUB_SHA" -F force=false --silent ||
+          gh api "repos/$GITHUB_REPOSITORY/merges" -f base=test/sync-target -f head="$GITHUB_SHA" -f commit_message="Merge master into contributions" --silent
+        env:
+          GH_TOKEN: ${{ github.token }}
