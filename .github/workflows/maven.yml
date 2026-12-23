@@ -10,8 +10,16 @@ name: Maven Build
 
 on:
   pull_request:
-    branches: [ "master", "release/v2.0" ]
+    branches: [ "master", "snapshot/v2.0", "contributions" ]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same PR replaces the run that is still going
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
