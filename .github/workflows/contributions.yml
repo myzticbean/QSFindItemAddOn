@@ -6,10 +6,11 @@
 name: Contributions
 
 on:
-  # Has write access, also for forks: never check out or run code from the pull request here
-  pull_request_target:
-    branches: [ "master" ]
-    types: [ opened, reopened, edited ]
+  # Runs next to the check on a pull request into master. GitHub gives a fork's own run no write access, and blocks
+  # pull_request_target on public repositories. This has write access: never check out or run pull request code here.
+  workflow_run:
+    workflows: [ "Master PR Source" ]
+    types: [ requested ]
   push:
     branches: [ "master" ]
 
@@ -18,15 +19,17 @@ permissions: {}
 jobs:
   redirect:
     name: Move fork PR to contributions
-    if: github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name != github.repository
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name != github.repository
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
     steps:
-      - run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$PR" -f base=contributions --silent
+      # The event does not say which pull request it is for a fork, so this moves every fork pull request on master
+      - run: |
+          prs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?base=master&state=open" --jq '.[] | select(.head.repo.full_name != env.GITHUB_REPOSITORY) | .number')
+          for pr in $prs; do gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$pr" -f base=contributions --silent; done
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
 
   sync:
     name: Sync contributions with master
