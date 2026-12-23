@@ -78,4 +78,8 @@ GriefPrevention was removed in this pass because nothing in `src/` imported it. 
    - Create and delete a shop at runtime, then search again (cache sync).
 8. **Update `CHANGELOG.md`** with a new or extended top `## ` section. Its text becomes the GitHub and Modrinth release notes verbatim.
 9. **Update this file's "current" column** and the "Last run" date.
-10. **Commit, then release.** Run the `publish-release` workflow (`release_type: snapshot` from a `snapshot/**` branch, or `release`). Check that the GitHub release and Modrinth version both show up with the right version string.
+10. **Commit, then release.** Both kinds run the `publish-release` workflow, which tags the commit it ran on.
+    - **Beta:** run it from the `snapshot/**` branch with `release_type: snapshot`.
+    - **Full release:** change the `pom.xml` version to `-RELEASE` on the `snapshot/**` branch, merge that branch into `master` with a pull request, then run it from `master` with `release_type: release`. `master` only ever holds full releases.
+
+    Check that the GitHub release and Modrinth version both show up with the right version string.
