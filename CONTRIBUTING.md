@@ -24,3 +24,10 @@ mvn clean install
 2. Sub-branch naming convention:
    1. If it's a new feature you are implementing, name should be `feature/<your feature name>` without the `<>`. 
    2. If it's a bug you're fixing, name should be `issuefix/<issue number>` without the `<>`.
+
+### Opening the pull request
+1. Start your sub-branch from `master`, the latest full release.
+2. Open the pull request into `master`, as GitHub suggests. It is moved to the `contributions` branch automatically, so you don't have to change anything.
+3. Tests run on every pull request. If it's your first contribution, a maintainer has to start them.
+
+Once merged, your change goes out in a beta first, then in the next full release.
