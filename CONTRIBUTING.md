@@ -26,8 +26,8 @@ mvn clean install
    2. If it's a bug you're fixing, name should be `issuefix/<issue number>` without the `<>`.
 
 ### Opening the pull request
-1. Start your sub-branch from `snapshot/v2.0`, not `master`.
-2. Set the pull request's base branch to `snapshot/v2.0`. GitHub preselects `master`, which only takes full releases, so a check fails there. If you already opened it against `master`, click **Edit** next to the title and change the base branch.
-3. Tests run on every pull request into `snapshot/v2.0`. If it's your first contribution, a maintainer has to start them.
+1. Start your sub-branch from `master`, the latest full release.
+2. Open the pull request into `master`, as GitHub suggests. It is moved to the `contributions` branch automatically, so you don't have to change anything.
+3. Tests run on every pull request. If it's your first contribution, a maintainer has to start them.
 
 Once merged, your change goes out in a beta first, then in the next full release.

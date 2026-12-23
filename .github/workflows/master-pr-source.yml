@@ -8,14 +8,28 @@ on:
     branches: [ "master" ]
     types: [ opened, synchronize, reopened, edited ] # edited: the PR's base branch was changed
 
-permissions: {}
+permissions:
+  pull-requests: read
 
 jobs:
   check:
     name: Snapshot branches only
     runs-on: ubuntu-latest
     steps:
-      - if: github.event.pull_request.head.repo.full_name != github.repository || !startsWith(github.head_ref, 'snapshot/')
+      # contributions.yml moves fork pull requests off master. Passes only once that has happened.
+      - if: github.event.pull_request.head.repo.full_name != github.repository
         run: |
-          echo "::error::master only takes full releases. Please change this pull request's base branch to snapshot/v2.0: click Edit next to the title, then pick it in the base dropdown. Your change ships in a beta first, then in the next full release."
+          for i in {1..12}; do
+            base=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .base.ref)
+            if [[ -n "$base" && "$base" != master ]]; then echo "Pull request now targets $base"; exit 0; fi
+            sleep 5
+          done
+          echo "::error::This pull request was not moved to the contributions branch. A maintainer can do it: click Edit next to the title and change the base branch."
+          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+      - if: github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'snapshot/')
+        run: |
+          echo "::error::master only takes full releases. Please change this pull request's base branch to snapshot/v2.0: click Edit next to the title, then pick it in the base dropdown."
           exit 1
