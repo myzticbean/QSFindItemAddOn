@@ -8,10 +8,10 @@ name: Contributions
 on:
   # Has write access, also for forks: never check out or run code from the pull request here
   pull_request_target:
-    branches: [ "test/sync-source" ]
+    branches: [ "test/source-conflict" ]
     types: [ opened, reopened, edited ]
   push:
-    branches: [ "test/sync-source" ]
+    branches: [ "test/source-conflict" ]
 
 permissions: {}
 
@@ -23,7 +23,7 @@ jobs:
     permissions:
       pull-requests: write
     steps:
-      - run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$PR" -f base=test/sync-target --silent
+      - run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$PR" -f base=test/target-conflict --silent
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -37,7 +37,7 @@ jobs:
     steps:
       # Fast-forward, or merge if contributions has changes that are not in master yet. Fails on a merge conflict.
       - run: |
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/test/sync-target" -f sha="$GITHUB_SHA" -F force=false --silent ||
-          gh api "repos/$GITHUB_REPOSITORY/merges" -f base=test/sync-target -f head="$GITHUB_SHA" -f commit_message="Merge master into contributions" --silent
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/test/target-conflict" -f sha="$GITHUB_SHA" -F force=false --silent ||
+          gh api "repos/$GITHUB_REPOSITORY/merges" -f base=test/target-conflict -f head="$GITHUB_SHA" -f commit_message="Merge master into contributions" --silent
         env:
           GH_TOKEN: ${{ github.token }}
