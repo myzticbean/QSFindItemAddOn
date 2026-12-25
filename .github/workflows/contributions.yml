@@ -1,0 +1,46 @@
+# Fork pull requests are developed on master, but collected in the contributions branch:
+# - a fork's pull request into master is moved to contributions
+# - every push to master is brought into contributions
+# GitHub reads the redirect from master only, so changes to it take effect once they reach master.
+
+name: Contributions
+
+on:
+  # Runs next to the check on a pull request into master. GitHub gives a fork's own run no write access, and blocks
+  # pull_request_target on public repositories. This has write access: never check out or run pull request code here.
+  workflow_run:
+    workflows: [ "Master PR Source" ]
+    types: [ requested ]
+  push:
+    branches: [ "master" ]
+
+permissions: {}
+
+jobs:
+  redirect:
+    name: Move fork PR to contributions
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      # The event does not say which pull request it is for a fork, so this moves every fork pull request on master
+      - run: |
+          prs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?base=master&state=open" --jq '.[] | select(.head.repo.full_name != env.GITHUB_REPOSITORY) | .number')
+          for pr in $prs; do gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$pr" -f base=contributions --silent; done
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  sync:
+    name: Sync contributions with master
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Fast-forward, or merge if contributions has changes that are not in master yet. Fails on a merge conflict.
+      - run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/contributions" -f sha="$GITHUB_SHA" -F force=false --silent ||
+          gh api "repos/$GITHUB_REPOSITORY/merges" -f base=contributions -f head="$GITHUB_SHA" -f commit_message="Merge master into contributions" --silent
+        env:
+          GH_TOKEN: ${{ github.token }}
