@@ -3,12 +3,17 @@
 **Still on a Minecraft version older than 26.1? This is the release to stay on.** It runs on every server 2.0.8.x runs on. The next one, 2.0.10.0, needs Minecraft 26.1 or newer.
 
 ### What's new for server owners
+- **Hidden shops and visit counts are much harder to lose.** They're now saved every 15 minutes instead of only at shutdown, so a crash costs you a few minutes at most. A crash while saving no longer damages `shops.json`.
+- **A damaged `shops.json` no longer stops the plugin from starting.** The damaged file is kept as `shops.json.broken`, in case you want to rescue something from it.
+- Fixed hidden shops and visits being forgotten when QuickShop couldn't load its shops, or when a world was loaded after the plugin (Multiverse, BentoBox).
 - **A missing or too old QuickShop-Hikari now gets you one clear line in the log** that says which version you have and which one you need, instead of a cryptic error (#112). You need 6.3.0.0 or newer.
 - Fixed the help for `TO_BUY` and `TO_SELL`, which said the opposite of what the commands do. `TO_BUY` finds shops that sell an item, so you can buy it. `TO_SELL` finds shops that buy it. The commands themselves work as before.
 - The update message only tells you about versions made for your Minecraft version, and each admin sees it once per restart instead of on every join.
 
 ### Changes (technical)
 - QuickShop-Hikari's version is checked first in `onEnable`; `PluginEnableEventListener` is gone
+- `shops.json` is written to `shops.json.tmp` first and then swapped in. If it can't be read, nothing is saved in that session. The migration of `hiddenShops.json` waits for a start with shops
+- `ShopSearchActivityModel.playerVisitList` is a `CopyOnWriteArrayList`, so visits can come in during a save
 - `smoke-test/`: new suite `outdated`, new option `--qs`
 
 ## Release 2.0.8.3

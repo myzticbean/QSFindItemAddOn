@@ -23,8 +23,8 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 
-import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * @author myzticbean
@@ -42,7 +42,8 @@ public class ShopSearchActivityModel {
     private float pitch;
     private float yaw;
     private String shopOwnerUUID;
-    private List<PlayerShopVisitModel> playerVisitList;
+    /** Visits come in during a save, so this has to be a list that can be read and added to at the same time. */
+    private CopyOnWriteArrayList<PlayerShopVisitModel> playerVisitList;
     private boolean isHiddenFromSearch;
 
     public boolean compareWith(String targetWorldName, double targetX, double targetY, double targetZ, String targetShopOwnerUUID) {

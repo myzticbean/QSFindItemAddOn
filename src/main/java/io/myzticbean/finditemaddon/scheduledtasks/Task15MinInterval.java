@@ -42,6 +42,8 @@ public class Task15MinInterval implements Runnable {
             } catch (Exception e) {
                 Logger.logError("Error during scheduled shop sync", e);
             }
+            // Also when the sync failed: hidden shops and visits since the last save are worth keeping either way
+            ShopSearchActivityStorageUtil.saveShopsToFile();
         });
     }
 }
