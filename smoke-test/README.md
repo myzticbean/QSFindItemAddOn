@@ -32,6 +32,7 @@ node run.mjs --accept-eula all
 | Option | |
 |---|---|
 | `smoke` / `regression` / `outdated` / `all` | which suite (default `smoke`) |
+| `showcase` | a server for taking pictures, see below |
 | `--accept-eula` | required: you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the throwaway server |
 | `--filter=text` | only run tests whose name contains the text (setup always runs) |
 | `--mc=26.3` | pin the Minecraft version (default: newest with a stable build) |
@@ -40,6 +41,16 @@ node run.mjs --accept-eula all
 | `--folia` | Folia instead of Paper, `smoke` only. EzEconomy stands in for EssentialsX, which has no Folia build |
 
 Exit code: 0 = nothing failed, 1 = something failed, 2 = wrong arguments. The full server output is in `server-<suite>.log`.
+
+## Pictures for the wiki
+
+```powershell
+node run.mjs --accept-eula showcase
+```
+
+This starts a server with good-looking shops and leaves it open. It prints which command to run for each picture and
+what to call the file. Join `127.0.0.1:25569` with your own game, take the pictures, put them in `docs/wiki/images/`
+and type `/stop`. It isn't part of `all`, because it waits for you.
 
 ## Reading the report
 
@@ -76,4 +87,4 @@ test has never been run, so expect to adjust its `/pw set` command.
 - `outdated` ignores one error in the log: the line about QuickShop being too old, because that is the point.
 - `.github/minecraft-versions.txt` lists the Minecraft versions a release is offered for on Modrinth. Add one only after
   `node run.mjs --accept-eula --mc=<version> smoke` passes.
-- Ports 25578, 25579, 25588, 25589, 25598 and 25599 must be free. If you kill the runner from Task Manager, also end its `java` process.
+- Ports 25578, 25579, 25588, 25589, 25598 and 25599 must be free (`showcase`: 25568 and 25569). If you kill the runner from Task Manager, also end its `java` process.

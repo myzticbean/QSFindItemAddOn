@@ -27,6 +27,8 @@ export const PROFILES = {
   },
   // A QuickShop that is too old for the plugin. No bots join, so no Via plugins.
   outdated: { port: 25579, modrinth: [`quickshop-hikari@${OUTDATED_QS}`, 'vaultunlocked', 'essentialsx'] },
+  // Not a test: a server that stays open for you to take pictures on.
+  showcase: { port: 25569, modrinth: BASE },
 };
 
 // ---------- downloads ----------

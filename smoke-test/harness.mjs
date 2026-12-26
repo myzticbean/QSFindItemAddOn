@@ -71,6 +71,7 @@ export async function joinBot(server, name) {
   bot.once('spawn', () => { spawned = true; });
   const wait = (what, fn, ms) => until(what, () => { if (gone) throw gone; return fn(); }, ms);
   await wait(`${name} to spawn`, () => spawned, 30_000);
+  bot.digTime = () => 1000;               // the bots only ever tap a block, and Mineflayer trips over enchanted items here
 
   p.at = () => bot.entity.position;
   p.near = (pos, r = 3) => p.at().distanceTo(pos.offset(0.5, 0, 0.5)) < r;

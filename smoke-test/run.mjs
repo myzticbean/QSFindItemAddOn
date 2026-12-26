@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Entry point. Usage: node run.mjs --accept-eula [smoke|regression|outdated|all] (see README.md)
+// Entry point. Usage: node run.mjs --accept-eula [smoke|regression|outdated|all|showcase] (see README.md)
 import { createRunner, pluginErrors } from './harness.mjs';
 import { PROFILES, createServer } from './server.mjs';
 import { smoke } from './smoke.mjs';
 import { regression } from './regression.mjs';
 import { EXPECTED, outdated } from './outdated.mjs';
+import { showcase } from './showcase.mjs';
 
-const SUITES = { smoke, regression, outdated };
+const SUITES = { smoke, regression, outdated, showcase };
 const argv = process.argv.slice(2);
 const flag = n => argv.includes(`--${n}`);
 const value = n => argv.find(a => a.startsWith(`--${n}=`))?.slice(n.length + 3);
@@ -17,7 +18,7 @@ if (!flag('accept-eula')) {
   process.exit(2);
 }
 const picked = argv.find(a => a === 'all' || a in SUITES) ?? 'smoke';
-const names = picked === 'all' ? Object.keys(SUITES) : [picked];
+const names = picked === 'all' ? Object.keys(SUITES).filter(n => n !== 'showcase') : [picked];   // showcase waits for you
 
 if (flag('folia') && picked !== 'smoke') { console.error('--folia only works with the smoke suite: EssentialsX has no Folia build.'); process.exit(2); }
 

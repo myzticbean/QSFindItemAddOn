@@ -9,12 +9,14 @@
 - **A missing or too old QuickShop-Hikari now gets you one clear line in the log** that says which version you have and which one you need, instead of a cryptic error (#112). You need 6.3.0.0 or newer.
 - Fixed the help for `TO_BUY` and `TO_SELL`, which said the opposite of what the commands do. `TO_BUY` finds shops that sell an item, so you can buy it. `TO_SELL` finds shops that buy it. The commands themselves work as before.
 - The update message only tells you about versions made for your Minecraft version, and each admin sees it once per restart instead of on every join.
+- `sample-config.yml` explains every setting better, and the [wiki](https://github.com/myzticbean/QSFindItemAddOn/wiki) has been rewritten and now has a changelog.
 
 ### Changes (technical)
 - QuickShop-Hikari's version is checked first in `onEnable`; `PluginEnableEventListener` is gone
 - `shops.json` is written to `shops.json.tmp` first and then swapped in. If it can't be read, nothing is saved in that session. The migration of `hiddenShops.json` waits for a start with shops
 - `ShopSearchActivityModel.playerVisitList` is a `CopyOnWriteArrayList`, so visits can come in during a save
-- `smoke-test/`: new suite `outdated`, new option `--qs`
+- The wiki lives in `docs/wiki/` and is published with every full release
+- `smoke-test/`: new suite `outdated`, new option `--qs`, and `showcase`, a server for taking pictures
 
 ## Release 2.0.8.3
 

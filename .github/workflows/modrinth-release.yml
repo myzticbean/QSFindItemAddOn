@@ -157,3 +157,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ID: ${{ needs.pick.outputs.id }}
+
+  # The wiki describes the newest full release, so betas leave it alone
+  wiki:
+    name: Update the wiki
+    needs: [ pick, publish ]
+    if: "!cancelled() && needs.publish.result == 'success' && needs.pick.outputs.version_type == 'release'"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.pick.outputs.tag }}
+      - name: Build the pages and push them
+        run: |
+          git clone --depth 1 "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.wiki.git" wiki
+          node docs/wiki/build.mjs wiki
+          cd wiki
+          git add -A
+          if git diff --cached --quiet; then echo "The wiki is already up to date."; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Update for $TAG"
+          git push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.pick.outputs.tag }}

@@ -69,3 +69,4 @@ As of v2.0.8.0, `MenuListener` handles `InventoryClickEvent` asynchronously. Any
 - Lombok is available and used (`@Getter`, `@Slf4j`) — prefer it over hand-written boilerplate.
 - Logging goes through `utils/log/Logger` (`logInfo`, `logWarning`, `logError`), not `System.out` or raw `getLogger()`.
 - Permissions checks always use `PlayerPermsEnum`, never hardcoded strings.
+- A change that players or admins notice isn't finished until its page in `docs/wiki/` is updated in the same PR. Never edit the wiki on GitHub, the next full release overwrites it. `docs/wiki/build.mjs` adds the sample config and the changelog pages.
