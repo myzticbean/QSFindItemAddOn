@@ -20,6 +20,8 @@
 - `LocationUtils.findSafeLocationAroundShop` now always completes its future, also when no side of the shop has a sign
 - `shops.json` and `hiddenShops.json` are closed after reading
 - Added automated smoke tests (Paper and Folia) and a regression suite (Paper) in `smoke-test/`, which run the built jar on a real server with bot players
+- Releases are tagged on Modrinth with every Minecraft version in `.github/minecraft-versions.txt`, each tested with the smoke suite
+- Full releases go out on Sundays through `modrinth-release.yml`, after the server tests have passed on the newest Paper and QuickShop
 - Dependency maintenance pass (see `docs/MAINTENANCE.md` for the new runbook):
   - Paper API 26.2.build.111 → 26.3.build.277, QuickShop-Hikari API 6.3.0.2 → 6.3.0.6, WorldGuard 7.0.16 → 7.0.22, PlayerWarps API 7.10.0 → 7.11.1, BentoBox 3.16.0 → 3.26.0
   - FoliaLib 0.5.1 → 0.5.2, bStats 3.1.0 → 3.2.1, Jackson 2.21.0 → 2.23.1, Gson 2.10 → 2.15.0, commons-lang3 3.18.0 → 3.22.0, Lombok 1.18.46 → 1.18.48, jetbrains annotations 24.1.0 → 26.1.0, jspecify 1.0.0 → 1.0.1

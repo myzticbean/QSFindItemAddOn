@@ -1,0 +1,159 @@
+# The only place that publishes to Modrinth.
+# publish-release.yml leaves every approved release as a draft on GitHub. On Sunday this workflow takes the oldest
+# waiting full release, plays through it on the newest Paper and QuickShop, puts it on Modrinth and makes the GitHub
+# release public. Nothing waiting: it ends green. Something failing: nothing goes out and the release stays in line.
+# GitHub reads the timer from master only, and can start it late or skip it. If that happens, run it by hand.
+
+name: Modrinth Release
+
+on:
+  schedule:
+    - cron: '7 15 * * 0' # Sunday 15:07 UTC, not on the full hour because GitHub is slow then
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version to publish right away, without the server tests (empty: test and publish the oldest one waiting)'
+        type: string
+      dry_run:
+        description: 'Only show what would be published'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: modrinth-release-${{ inputs.tag }}
+
+jobs:
+  pick:
+    name: Pick the release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # GitHub only shows drafts to someone who could edit them
+    outputs:
+      tag: ${{ steps.pick.outputs.tag }}
+      id: ${{ steps.pick.outputs.id }}
+      version_type: ${{ steps.pick.outputs.version_type }}
+      changelog: ${{ steps.pick.outputs.changelog }}
+      game_versions: ${{ steps.pick.outputs.game_versions }}
+      on_modrinth: ${{ steps.pick.outputs.on_modrinth }}
+    steps:
+      - name: Pick the release
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          # Without a tag: full releases that are still drafts and carry our jar, the first one approved goes first
+          picked=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '
+            .[] | . as $r | (.assets[] | select(.name == "QSFindItemAddOn-\($r.tag_name).jar") | .id) as $jar
+            | select(if env.TAG != "" then .tag_name == env.TAG else .draft and (.prerelease | not) end)
+            | "\(.id) \($jar) \(if .prerelease then "beta" else "release" end) \(.tag_name)"' | sort -n)
+          read -r id jar version_type tag <<< "$picked"
+
+          if [[ -z "$id" ]]; then
+            if [[ -n "$TAG" ]]; then echo "::error::There is no release $TAG with its jar on GitHub"; exit 1; fi
+            echo "Nothing is waiting to be published." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          mkdir -p target
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$jar" > "target/QSFindItemAddOn-$tag.jar"
+          changelog=$(gh api "repos/$GITHUB_REPOSITORY/releases/$id" --jq .body)
+          game_versions=$(gh api -H 'Accept: application/vnd.github.raw' "repos/$GITHUB_REPOSITORY/contents/.github/minecraft-versions.txt?ref=refs/tags/$tag")
+          # Already there when an earlier run stopped halfway: then only the steps after it are left
+          modrinth=$(curl -fsS -A "$GITHUB_REPOSITORY" https://api.modrinth.com/v2/project/asp13ugE/version)
+          if [[ "$modrinth" == *"\"version_number\":\"$tag\""* ]]; then on_modrinth=true; else on_modrinth=false; fi
+
+          delimiter="EOF_$RANDOM$RANDOM"
+          {
+            printf '%s\n' "tag=$tag" "id=$id" "version_type=$version_type" "on_modrinth=$on_modrinth"
+            printf '%s\n' "game_versions<<$delimiter" "$game_versions" "$delimiter"
+            printf '%s\n' "changelog<<$delimiter" "$changelog" "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+          {
+            printf '%s\n\n' "## $tag" "Minecraft versions: ${game_versions//$'\n'/, }"
+            if [[ $on_modrinth == true ]]; then printf '%s\n\n' "Already on Modrinth, so it won't be uploaded again."; fi
+            printf '%s\n' "$changelog"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: steps.pick.outputs.tag != ''
+        with:
+          name: QSFindItemAddOn
+          path: target/QSFindItemAddOn-*.jar
+
+  # Minecraft or QuickShop may have changed since this release was approved, so try this exact jar on today's versions
+  test:
+    name: Test on the newest Paper and QuickShop
+    needs: pick
+    if: needs.pick.outputs.tag != '' && !inputs.tag && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.pick.outputs.tag }}
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: QSFindItemAddOn
+          path: target
+      - run: touch target/*.jar # the suites refuse a jar that looks older than the source
+      - run: npm ci
+        working-directory: smoke-test
+      # --accept-eula: the repository owner accepts https://aka.ms/MinecraftEULA for these throwaway servers
+      - run: node run.mjs --accept-eula all
+        working-directory: smoke-test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: server logs
+          path: smoke-test/server-*.log
+
+  publish:
+    name: Publish
+    needs: [ pick, test ]
+    if: >-
+      !cancelled() && needs.pick.outputs.tag != '' && !inputs.dry_run
+      && (needs.test.result == 'success' || (needs.test.result == 'skipped' && inputs.tag))
+    runs-on: ubuntu-latest
+    environment: MODRINTH-AUTO # has the Modrinth token and asks nobody: the approval already happened in publish-release.yml
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: QSFindItemAddOn
+          path: target
+      - name: Publish to Modrinth
+        if: needs.pick.outputs.on_modrinth != 'true'
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: asp13ugE
+          modrinth-token: ${{ secrets.MODRINTH_PAT }}
+          files: target/QSFindItemAddOn-*.jar
+          name: ${{ needs.pick.outputs.tag }}
+          version: ${{ needs.pick.outputs.tag }}
+          version-type: ${{ needs.pick.outputs.version_type }}
+          changelog: ${{ needs.pick.outputs.changelog }}
+          loaders: |
+            folia
+            paper
+            purpur
+          game-versions: |
+            ${{ needs.pick.outputs.game_versions }}
+      # Only now, so the GitHub release never points to something people can't download yet
+      - name: Make the GitHub release public
+        run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" -F draft=false --jq .html_url
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ needs.pick.outputs.id }}
