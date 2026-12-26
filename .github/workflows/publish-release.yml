@@ -23,7 +23,7 @@ on:
         default: snapshot
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -32,7 +32,6 @@ jobs:
     outputs:
       full_version: ${{ steps.build_version.outputs.full_version }}
       version_type: ${{ steps.build_version.outputs.version_type }}
-      game_version: ${{ steps.build_version.outputs.game_version }}
       changelog: ${{ steps.changelog.outputs.changelog }}
     steps:
       - uses: actions/checkout@v4
@@ -66,8 +65,6 @@ jobs:
         id: build_version
         run: |
           base_version=$(mvn -q -Dexpression=project.version -DforceStdout help:evaluate)
-          paper_api_version=$(mvn -q -Dexpression=paper-api.version -DforceStdout help:evaluate)
-          game_version=$(echo "$paper_api_version" | grep -oE '^[0-9]+(\.[0-9]+)*')
 
           if [[ "${{ inputs.release_type }}" == "snapshot" ]]; then
             case "${{ github.ref_name }}" in
@@ -100,7 +97,6 @@ jobs:
 
           echo "full_version=$full_version" >> "$GITHUB_OUTPUT"
           echo "version_type=$version_type" >> "$GITHUB_OUTPUT"
-          echo "game_version=$game_version" >> "$GITHUB_OUTPUT"
       - name: Extract changelog from CHANGELOG.md
         id: changelog
         run: |
@@ -130,52 +126,56 @@ jobs:
           name: QSFindItemAddOn
           path: target/QSFindItemAddOn-*.jar
 
-  github-release:
-    name: Create GitHub Release
+  # Approving this job puts the release in line: it becomes a draft on GitHub, and modrinth-release.yml sends it out on
+  # Sunday. Write "now" in the approval comment to send it out right away. Betas never wait.
+  queue:
+    name: Queue the release
     needs: build
     runs-on: ubuntu-latest
+    environment: MODRINTH
+    permissions:
+      contents: write
+      actions: write # reads the approval comment and starts modrinth-release.yml
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.build.outputs.full_version }}
     steps:
       - name: Download JAR artifact
         uses: actions/download-artifact@v4
         with:
           name: QSFindItemAddOn
           path: target
-      - name: Create GitHub Release
+      # The tag comes first, not with the release on Sunday: GitHub doesn't let a workflow tag a commit whose workflow
+      # files differ from master's, and master may have moved on by then.
+      - name: Tag the commit this was built from
+        run: |
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[] | select(.ref == "refs/tags/" + env.TAG) | .object.sha')
+          if [[ -n "$tagged" && "$tagged" != "$GITHUB_SHA" ]]; then
+            echo "::error::$TAG already exists on another commit ($tagged). Raise the version in pom.xml first."
+            exit 1
+          fi
+          if [[ -z "$tagged" ]] && ! gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent; then
+            echo "::error::GitHub didn't let this workflow create the tag, most likely because the workflow files here differ from master's. Push it yourself with 'git push origin $GITHUB_SHA:refs/tags/$TAG', then re-run this job."
+            exit 1
+          fi
+      # No target_commitish: the tag above already says which commit it is
+      - name: Create the draft release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.build.outputs.full_version }}
-          target_commitish: ${{ github.sha }} # else the tag lands on the default branch
           name: ${{ needs.build.outputs.full_version }}
           body: ${{ needs.build.outputs.changelog }}
           files: target/QSFindItemAddOn-*.jar
           prerelease: ${{ needs.build.outputs.version_type == 'beta' }}
+          draft: true
+      - name: Publish now, or wait for Sunday
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  modrinth-publish:
-    name: Publish to Modrinth
-    needs: build
-    runs-on: ubuntu-latest
-    environment: MODRINTH
-    steps:
-      - name: Download JAR artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: QSFindItemAddOn
-          path: target
-      - name: Publish to Modrinth
-        uses: Kir-Antipov/mc-publish@v3.3
-        with:
-          modrinth-id: asp13ugE
-          modrinth-token: ${{ secrets.MODRINTH_PAT }}
-          files: target/QSFindItemAddOn-*.jar
-          name: ${{ needs.build.outputs.full_version }}
-          version: ${{ needs.build.outputs.full_version }}
-          version-type: ${{ needs.build.outputs.version_type }}
-          changelog: ${{ needs.build.outputs.changelog }}
-          loaders: |
-            folia
-            paper
-            purpur
-          game-versions: |
-            ${{ needs.build.outputs.game_version }}
+          VERSION_TYPE: ${{ needs.build.outputs.version_type }}
+        run: |
+          now=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" --jq 'any(.[]; .state == "approved" and any(.environments[]; .name == "MODRINTH") and (.comment | test("^\\s*now\\s*$"; "i")))')
+          if [[ "$VERSION_TYPE" == beta || "$now" == true ]]; then
+            gh workflow run modrinth-release.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f tag="$TAG"
+            echo "$TAG is on its way to Modrinth, see the Modrinth Release workflow." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "$TAG is waiting as a draft and goes out on Sunday at 15:07 UTC." >> "$GITHUB_STEP_SUMMARY"
+          fi

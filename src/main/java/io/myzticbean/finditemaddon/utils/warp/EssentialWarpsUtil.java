@@ -40,9 +40,12 @@ public class EssentialWarpsUtil {
     @Nullable
     public static String findNearestWarp(Location shopLocation) {
         List<EssentialWarpModel> allWarps = EssentialsXPlugin.getAllWarps();
-        if(allWarps != null && !allWarps.isEmpty()) {
+        if(allWarps != null) {
             Map<Double, String> warpDistanceMap = new TreeMap<>();
             allWarps.forEach(warp -> {
+                if(!shopLocation.getWorld().equals(warp.warpLoc.getWorld())) {
+                    return;
+                }
                 Double distance = CommonUtils.calculateDistance3D(
                         shopLocation.getX(),
                         shopLocation.getY(),
@@ -58,7 +61,7 @@ public class EssentialWarpsUtil {
                     LoggerUtils.logDebugInfo(entry.getValue() + " : " + entry.getKey());
                 }
             }*/
-            return warpDistanceMap.entrySet().iterator().next().getValue();
+            return warpDistanceMap.isEmpty() ? null : warpDistanceMap.entrySet().iterator().next().getValue();
         }
         else {
             return null;

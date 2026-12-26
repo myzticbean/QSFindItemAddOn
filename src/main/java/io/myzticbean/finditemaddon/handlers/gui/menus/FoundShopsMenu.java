@@ -204,7 +204,9 @@ public class FoundShopsMenu extends PaginatedMenu {
             // Check if player is teleporting to their own shop
             UUID shopOwner = ShopSearchActivityStorageUtil.getShopOwnerUUID(shopLocation);
             if (player.getUniqueId().equals(shopOwner) && !PlayerPermsEnum.canPlayerTpToOwnShop(player)) {
-                PlayerUtil.sendMessage(player, configProvider.PLUGIN_PREFIX + configProvider.SHOP_TP_NO_PERMISSION_MSG);
+                if (!StringUtils.isEmpty(configProvider.TP_TO_OWN_SHOP_NO_PERMISSION_MESSAGE)) {
+                    PlayerUtil.sendMessage(player, configProvider.PLUGIN_PREFIX + configProvider.TP_TO_OWN_SHOP_NO_PERMISSION_MESSAGE);
+                }
                 return;
             }
 
@@ -400,14 +402,9 @@ public class FoundShopsMenu extends PaginatedMenu {
     private void handleLastPageClick(InventoryClickEvent event) {
         int listSize = super.playerMenuUtility.getPlayerShopSearchResult().size();
         if (!((index + 1) >= listSize)) {
-            double totalPages = listSize / MAX_ITEMS_PER_PAGE;
-            if (totalPages % 10 == 0) {
-                page = (int) Math.floor(totalPages);
-                Logger.logDebugInfo("Floor page value: " + page);
-            } else {
-                page = (int) Math.ceil(totalPages);
-                Logger.logDebugInfo("Ceiling page value: " + page);
-            }
+            // Pages are 0-indexed: the last page is the one holding the last item
+            page = (listSize - 1) / MAX_ITEMS_PER_PAGE;
+            Logger.logDebugInfo("Last page value: " + page);
             super.open(super.playerMenuUtility.getPlayerShopSearchResult());
         } else {
             if (!StringUtils.isEmpty(configProvider.SHOP_NAV_LAST_PAGE_ALERT_MSG)) {
@@ -445,9 +442,9 @@ public class FoundShopsMenu extends PaginatedMenu {
                 continue;
             }
 
-            // Create an ItemStack for the shop and add it to the inventory
+            // Create an ItemStack for the shop and put it in its own slot (addItem would stack identical entries)
             ItemStack item = createShopItem(foundShop);
-            inventory.addItem(item);
+            inventory.setItem(guiSlotCounter, item);
         }
     }
 
@@ -517,50 +514,53 @@ public class FoundShopsMenu extends PaginatedMenu {
 
     /**
      * Finds the nearest warp or region to a shop based on the configuration
-     * 
+     *
      * @param foundShop The shop to find the nearest warp/region for
-     * @return A string representing the nearest warp/region, or an error message if
-     *         none found
+     * @return The name of the nearest warp/region, or null if there is none
      */
-    private String getNearestWarpInfo(FoundShopItemModel foundShop) {
-        int nearestWarpMode = configProvider.NEAREST_WARP_MODE;
-        switch (nearestWarpMode) {
+    private @Nullable String findNearestWarpName(FoundShopItemModel foundShop) {
+        switch (configProvider.NEAREST_WARP_MODE) {
             case 1:
                 // EssentialsX warps
-                if (EssentialsXPlugin.isEnabled()) {
-                    String nearestEWarp = EssentialWarpsUtil.findNearestWarp(foundShop.getShopLocation());
-                    return (nearestEWarp != null && !StringUtils.isEmpty(nearestEWarp)) ? nearestEWarp
-                            : configProvider.NO_WARP_NEAR_SHOP_ERROR_MSG;
-                }
-                break;
+                return EssentialsXPlugin.isEnabled() ? EssentialWarpsUtil.findNearestWarp(foundShop.getShopLocation()) : null;
             case 2:
                 // PlayerWarps
                 if (PlayerWarpsPlugin.getIsEnabled()) {
                     Warp nearestPlayerWarp = PlayerWarpsUtil.findNearestWarp(foundShop.getShopLocation(),
                             foundShop.getShopOwner());
-                    return (nearestPlayerWarp != null) ? nearestPlayerWarp.getWarpName()
-                            : configProvider.NO_WARP_NEAR_SHOP_ERROR_MSG;
+                    return nearestPlayerWarp != null ? nearestPlayerWarp.getWarpName() : null;
                 }
-                break;
+                return null;
             case 3:
                 // WorldGuard regions
-                if (WGPlugin.isEnabled()) {
-                    String nearestWGRegion = new WGRegionUtils().findNearestWGRegion(foundShop.getShopLocation());
-                    return (nearestWGRegion != null && !StringUtils.isEmpty(nearestWGRegion)) ? nearestWGRegion
-                            : configProvider.NO_WG_REGION_NEAR_SHOP_ERROR_MSG;
-                }
-                break;
+                return WGPlugin.isEnabled() ? new WGRegionUtils().findNearestWGRegion(foundShop.getShopLocation()) : null;
             case 4:
                 // Residence plugin
                 if (ResidencePlugin.isEnabled()) {
                     ClaimedResidence nearestResidence = ResidenceUtils
                             .findNearestResidence(foundShop.getShopLocation());
-                    return (nearestResidence != null) ? ResidenceUtils.getResidenceName(nearestResidence)
-                            : configProvider.NO_RESIDENCE_NEAR_SHOP_ERROR_MSG;
+                    return nearestResidence != null ? ResidenceUtils.getResidenceName(nearestResidence) : null;
                 }
-                break;
+                return null;
             default:
                 Logger.logDebugInfo("Invalid value in 'nearest-warp-mode' in config.yml!");
+                return null;
+        }
+    }
+
+    /**
+     * @return The nearest warp/region to show in the lore, or the configured message if there is none
+     */
+    private String getNearestWarpInfo(FoundShopItemModel foundShop) {
+        String warpName = findNearestWarpName(foundShop);
+        if (!StringUtils.isEmpty(warpName)) {
+            return warpName;
+        }
+        if (configProvider.NEAREST_WARP_MODE == 3 && WGPlugin.isEnabled()) {
+            return configProvider.NO_WG_REGION_NEAR_SHOP_ERROR_MSG;
+        }
+        if (configProvider.NEAREST_WARP_MODE == 4 && ResidencePlugin.isEnabled()) {
+            return configProvider.NO_RESIDENCE_NEAR_SHOP_ERROR_MSG;
         }
         return configProvider.NO_WARP_NEAR_SHOP_ERROR_MSG;
     }
@@ -581,8 +581,8 @@ public class FoundShopsMenu extends PaginatedMenu {
             locData = String.format("%s|||%d|||%d|||%d", shopLoc.getWorld().getName(), shopLoc.getBlockX(),
                     shopLoc.getBlockY(), shopLoc.getBlockZ());
         } else if (configProvider.TP_PLAYER_TO_NEAREST_WARP) {
-            // Store nearest warp info for warp teleportation
-            locData = getNearestWarpInfo(foundShop);
+            // Store nearest warp name for warp teleportation, empty if there is none to teleport to
+            locData = Objects.requireNonNullElse(findNearestWarpName(foundShop), "");
         }
 
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, locData);

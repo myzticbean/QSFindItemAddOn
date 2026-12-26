@@ -1,3 +1,35 @@
+## Release 2.0.8.3
+
+### What's new for server owners
+- **Admins can now hide/reveal any player's shop**: players with `finditem.admin` can use `/finditem hideshop` and `/finditem revealshop` on shops they don't own.
+- **Much less server lag when running `/finditem` on servers with many shops**: every search used to check each shop's hidden status by scanning the full list of shops, so the cost grew with the square of your shop count and landed on the main thread in a single tick. That check is now an instant lookup, and shops that don't sell the searched item are filtered out before the more expensive permission checks run.
+- Fixed the "last page" button opening an empty page when the number of results was an exact multiple of 45 (e.g. 90 or 450 shops).
+- **Fixed hidden shops reappearing and visit counts resetting after a restart**: this hit shops that were hidden or visited in the same session they were created in. Shops saved by older versions are recognised too, so nothing needs to be redone.
+- Fixed `/finditem hideshop` and `/finditem revealshop` not recognising the shop when you look at its sign instead of the chest.
+- Fixed shops missing from the results GUI when their entries looked exactly the same: they were stacked into one slot, now each shop gets its own.
+- Fixed clicks on a shop without a sign doing nothing: the player now gets the `unsafe-shop-area-message`.
+- Fixed players without `finditem.shoptp.own` getting the general "no permission" message when clicking their own shop, instead of your `tp-to-own-shop-no-permission-message`.
+- Fixed the nearest EssentialsX warp being picked from another world.
+- Fixed clicks in nearest-warp mode trying to teleport to the "no warp near shop" text when a shop has no warp nearby.
+- Fixed a changed `nearest-warp-mode` needing two reloads to take effect.
+
+### Changes (technical)
+- `ShopSearchActivityStorageUtil` keeps a location index alongside `globalShopsList`; `isShopHidden`, `getPlayerVisitCount`, `getShopOwnerUUID`, visit tracking and hide/reveal now use O(1) lookups instead of linear scans
+- Search match phase now runs as one region task over all shops instead of one scheduler task, future and timeout per shop, with the match checks reordered cheapest/most selective first
+- `ShopSearchActivityStorageUtil.addShop` stores the owner's UUID instead of their name, and `syncShopsListForStorage` keeps the first of several entries for the same shop (QuickShop fires `ShopCreateEvent` more than once). Old entries with a name are matched by location
+- `LocationUtils.findSafeLocationAroundShop` now always completes its future, also when no side of the shop has a sign
+- `shops.json` and `hiddenShops.json` are closed after reading
+- Added automated smoke tests (Paper and Folia) and a regression suite (Paper) in `smoke-test/`, which run the built jar on a real server with bot players
+- Releases are tagged on Modrinth with every Minecraft version in `.github/minecraft-versions.txt`, each tested with the smoke suite
+- Full releases go out on Sundays through `modrinth-release.yml`, after the server tests have passed on the newest Paper and QuickShop
+- Dependency maintenance pass (see `docs/MAINTENANCE.md` for the new runbook):
+  - Paper API 26.2.build.111 → 26.3.build.277, QuickShop-Hikari API 6.3.0.2 → 6.3.0.6, WorldGuard 7.0.16 → 7.0.22, PlayerWarps API 7.10.0 → 7.11.1, BentoBox 3.16.0 → 3.26.0
+  - FoliaLib 0.5.1 → 0.5.2, bStats 3.1.0 → 3.2.1, Jackson 2.21.0 → 2.23.1, Gson 2.10 → 2.15.0, commons-lang3 3.18.0 → 3.22.0, Lombok 1.18.46 → 1.18.48, jetbrains annotations 24.1.0 → 26.1.0, jspecify 1.0.0 → 1.0.1
+  - Tests: JUnit 5.13.4 → 6.1.3, Mockito 5.20.0 → 5.25.0
+  - Maven plugins: compiler 3.13.0 → 3.16.0, dependency 3.8.1 → 3.11.0, surefire 3.5.4 → 3.6.1, jar 2.3.1 → 3.5.1, resources 3.2.0 → 3.5.0
+  - Removed the unused GriefPrevention dependency (nothing in the code referenced it)
+  - Held back: EssentialsX 2.22.0 (not yet in its Maven repo), Residence 6.x (system-scope jar, needs a manual swap and testing), Jackson 3 (package rename), Maven 4-only plugin betas
+
 ## Release 2.0.8.2
 
 ### What's new for server owners

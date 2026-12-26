@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 /**
@@ -158,6 +159,8 @@ public class LocationUtils {
                 roundedShopLoc.getY(),
                 roundedShopLoc.getZ() - 1
         ));
+        // Each side is checked in its own region task; the last one without a sign reports that there is none
+        AtomicInteger sidesLeft = new AtomicInteger(possibleSafeLocList.size());
         for(Location finalPossibleSafeLoc : possibleSafeLocList) {
             Logger.logDebugInfo("Possible safe location: " + finalPossibleSafeLoc.getX() + ", " + finalPossibleSafeLoc.getY() + ", " + finalPossibleSafeLoc.getZ());
 
@@ -245,10 +248,13 @@ public class LocationUtils {
                 }
                 else {
                     Logger.logDebugInfo("Block not shop sign. Block type: " + possibleSafeLoc.getBlock().getType());
+                    if(sidesLeft.decrementAndGet() == 0) {
+                        Logger.logDebugInfo("No safe block found near shop");
+                        future.complete(null);
+                    }
                 }
             });
         }
-        Logger.logDebugInfo("No safe block found near shop");
         return future;
     }
 

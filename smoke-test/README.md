@@ -1,0 +1,73 @@
+# Smoke and regression tests
+
+Boots a throwaway Minecraft server on your machine, installs **the jar you just built in `target/`**, and lets
+[Mineflayer](https://github.com/PrismarineJS/mineflayer) bots play through the plugin's features.
+
+| Suite | Server | Time* |
+|---|---|---|
+| `smoke` | Paper or Folia, QuickShop-Hikari, EssentialsX (economy) | about 1 min |
+| `regression` | the above plus WorldGuard, Residence, BentoBox (BSkyBlock) and LuckPerms; switches configs and restarts once | about 3.5 min |
+| `all` | both, side by side | about 3.5 min |
+
+\* On a 24-thread desktop with downloads cached. The first run also downloads the server and plugins.
+
+## Run
+
+Needs Java 25, Node 22+ and about 5 GB of free memory for `all`.
+
+```powershell
+mvn clean package
+```
+```powershell
+cd smoke-test
+```
+```powershell
+npm ci
+```
+```powershell
+node run.mjs --accept-eula all
+```
+
+| Option | |
+|---|---|
+| `smoke` / `regression` / `all` | which suite (default `smoke`) |
+| `--accept-eula` | required: you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the throwaway server |
+| `--filter=text` | only run tests whose name contains the text (setup always runs) |
+| `--mc=26.3` | pin the Minecraft version (default: newest with a stable build) |
+| `--keep` | keep the `.server-*` folder for inspection |
+| `--folia` | Folia instead of Paper, `smoke` only. EzEconomy stands in for EssentialsX, which has no Folia build |
+
+Exit code: 0 = nothing failed, 1 = something failed, 2 = wrong arguments. The full server output is in `server-<suite>.log`.
+
+## Reading the report
+
+- **PASS / FAIL**: as usual.
+- **KNOWN**: a plugin bug we already know about, still there. Does not fail the run.
+- **FIXED**: a known bug whose test passes now. Change its `knownBug(...)` to `test(...)` in `regression.mjs`.
+- **SKIP**: could not run here, with the reason.
+
+The run also fails if the plugin logs an error or a stack trace goes through its code.
+
+## On GitHub
+
+`.github/workflows/maven.yml` runs all suites (Paper smoke, Paper regression, Folia smoke) on every pull request into
+`master`, `snapshot/v2.0` and `contributions`. If one fails, its server log is attached to the run.
+
+To run them by hand: Actions > Maven Build > Run workflow, then pick any branch that contains `smoke-test/`.
+
+## PlayerWarps
+
+It is not downloaded automatically: no public download was found for the Olzie plugin whose API we use. Put your own
+jar in `smoke-test/extra-plugins/` (git-ignored) and the PlayerWarps test runs instead of being skipped. That one
+test has never been run, so expect to adjust its `/pw set` command.
+
+## Good to know
+
+- `essentialsx` provides the economy QuickShop needs, `vaultunlocked` connects them. `viaversion` and `viabackwards`
+  let the bots (Minecraft 26.1) join newer servers. ProtocolLib is not needed.
+- Downloads come from PaperMC and Modrinth and are checked against their published hashes. Residence and CMILib
+  come from the author's site (zrips.net), which publishes none.
+- Each config variant starts from the shipped `config.yml`, so variants cannot affect each other.
+- `/searchitem` is only tested in `smoke`: WorldEdit has a command of the same name that wins over our alias.
+- Not covered: the update checker, the 15-minute refresh, custom model data, locked player warps.
+- Ports 25588, 25589, 25598 and 25599 must be free. If you kill the runner from Task Manager, also end its `java` process.
