@@ -70,6 +70,8 @@ jobs:
           - { name: Paper smoke, args: smoke }
           - { name: Paper regression, args: regression }
           - { name: Folia smoke, args: --folia smoke }
+          - { name: Outdated QuickShop, args: outdated }
+          - { name: Oldest supported QuickShop, args: --mc=26.1.2 --qs=6.3.0.0 smoke }
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-java@v4

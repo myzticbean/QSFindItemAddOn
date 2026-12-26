@@ -58,7 +58,7 @@ public class HideShopSubCmd extends SubCommand {
 
     @Override
     public String getDescription() {
-        return "Run this command while looking at the shop (NOT the shop sign) you wish to hide and it will no" +
+        return "Run this command while looking at the shop you wish to hide and it will no" +
                 " longer appear in searches";
     }
 

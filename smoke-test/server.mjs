@@ -12,7 +12,9 @@ const CACHE = path.join(HERE, '.cache');          // downloaded jars, kept betwe
 const EXTRA = path.join(HERE, 'extra-plugins');   // jars you supply yourself (paid plugins), git-ignored
 const HEADERS = { 'User-Agent': 'QSFindItemAddOn-smoke-test (github.com/myzticbean/QSFindItemAddOn)' };
 
+// Modrinth slugs; `slug@version` pins a version instead of taking the newest one.
 const BASE = ['quickshop-hikari', 'vaultunlocked', 'essentialsx', 'viaversion', 'viabackwards'];
+export const OUTDATED_QS = '6.2.0.11';            // the last release below the minimum
 export const PROFILES = {
   // No optional integration except EssentialsX (QS-Hikari needs an economy and it is one).
   smoke: { port: 25599, modrinth: BASE },
@@ -23,6 +25,8 @@ export const PROFILES = {
     bentoAddons: ['bskyblock'],
     zrips: ['CMILib', 'Residence'],
   },
+  // A QuickShop that is too old for the plugin. No bots join, so no Via plugins.
+  outdated: { port: 25579, modrinth: [`quickshop-hikari@${OUTDATED_QS}`, 'vaultunlocked', 'essentialsx'] },
 };
 
 // ---------- downloads ----------
@@ -65,14 +69,19 @@ async function fetchServerJar({ folia, mcVersion }) {
 }
 
 // Newest Modrinth release for this loader + game version. Plugins often lag on version tags, so fall
-// back to the newest release for the loader, and say so.
-async function fetchModrinth(slug, mcVersion, loader) {
-  const list = q => getJson(`https://api.modrinth.com/v2/project/${slug}/version?loaders=${encodeURIComponent(JSON.stringify([loader]))}${q}`);
+// back to the newest release for the loader, and say so. A pinned `slug@version` is taken as is.
+async function fetchModrinth(spec, mcVersion, loader) {
+  const [slug, pinned] = spec.split('@');
+  const list = (q, project = slug) => getJson(`https://api.modrinth.com/v2/project/${project}/version?loaders=${encodeURIComponent(JSON.stringify([loader]))}${q}`);
   let note = '';
-  let versions = await list(`&game_versions=${encodeURIComponent(JSON.stringify([mcVersion]))}`);
-  if (!versions.length) { versions = await list(''); note = ` (not tagged for ${mcVersion})`; }
-  const v = versions.find(x => x.version_type === 'release') ?? versions[0];
-  if (!v) throw new Error(`Modrinth: no ${slug} build for ${loader}`);
+  const forThisMc = `&game_versions=${encodeURIComponent(JSON.stringify([mcVersion]))}`;
+  let versions = pinned ? (await list('')).filter(x => x.version_number === pinned) : await list(forThisMc);
+  if (!versions.length && !pinned) { versions = await list(''); note = ` (not tagged for ${mcVersion})`; }
+  const isRelease = x => x.version_type === 'release';
+  // The Via plugins only work as a pair: if ViaVersion has just a dev build for this version, ViaBackwards needs one too.
+  const devPair = slug === 'viabackwards' && !(await list(forThisMc, 'viaversion')).some(isRelease);
+  const v = (devPair ? undefined : versions.find(isRelease)) ?? versions[0];
+  if (!v) throw new Error(`Modrinth: no ${spec} build for ${loader}`);
   const f = v.files.find(x => x.primary) ?? v.files[0];
   return { label: `${slug} ${v.version_number}${note}`, jar: await download(f.url, f.filename, 'sha512', f.hashes.sha512) };
 }
@@ -116,7 +125,7 @@ function localPluginJar() {
 }
 
 // ---------- server ----------
-export async function createServer({ profile, folia, mcVersion: pinned, log }) {
+export async function createServer({ profile, folia, mcVersion: pinned, qsVersion, log }) {
   const { port, modrinth = [], zrips = [], bentoAddons = [] } = PROFILES[profile];
   const dir = path.join(HERE, `.server-${profile}`);
   const logFile = path.join(HERE, `server-${profile}.log`);
@@ -130,7 +139,7 @@ export async function createServer({ profile, folia, mcVersion: pinned, log }) {
   const loader = folia ? 'folia' : 'paper';
   const [plugins, addons] = await Promise.all([
     // EssentialsX has no Folia build, so another economy with the same /eco command stands in.
-    Promise.all([...modrinth.map(s => fetchModrinth(folia && s === 'essentialsx' ? 'ezeconomy' : s, mcVersion, loader)), ...zrips.map(fetchZrips)]),
+    Promise.all([...modrinth.map(s => fetchModrinth(folia && s === 'essentialsx' ? 'ezeconomy' : qsVersion && s === 'quickshop-hikari' ? `${s}@${qsVersion}` : s, mcVersion, loader)), ...zrips.map(fetchZrips)]),
     Promise.all(bentoAddons.map(s => fetchModrinth(s, mcVersion, loader))),
   ]);
   const extra = profile === 'regression' && fs.existsSync(EXTRA) ? fs.readdirSync(EXTRA).filter(f => f.endsWith('.jar')) : [];
