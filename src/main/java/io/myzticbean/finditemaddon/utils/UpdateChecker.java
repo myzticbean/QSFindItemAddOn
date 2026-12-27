@@ -21,16 +21,23 @@ package io.myzticbean.finditemaddon.utils;
 import io.myzticbean.finditemaddon.FindItemAddOn;
 import io.myzticbean.finditemaddon.models.enums.PlayerPermsEnum;
 import io.myzticbean.finditemaddon.utils.api.modrinth.ModrinthService;
+import io.myzticbean.finditemaddon.utils.api.modrinth.model.ProjectDetailsResponse;
 import io.myzticbean.finditemaddon.utils.async.VirtualThreadScheduler;
 import io.myzticbean.finditemaddon.utils.log.Logger;
 import me.kodysimpson.simpapi.colors.ColorTranslator;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerJoinEvent;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.util.List;
+import java.util.Optional;
 import java.util.Scanner;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /**
@@ -40,6 +47,8 @@ public class UpdateChecker {
 
     private static final String SPIGOT_DOWNLOAD_LINK = "https://www.spigotmc.org/resources/" + FindItemAddOn.getPluginID() + "/";
     private static final String MODRINTH_DOWNLOAD_LINK = "https://modrinth.com/plugin/shop-search/versions/";
+    /** Admins who already heard about the update. One message until the next restart is plenty. */
+    private static final Set<UUID> NOTIFIED_ADMINS = ConcurrentHashMap.newKeySet();
     private final boolean suppressUpdateNotifications;
     private final ModrinthService modrinthService;
 
@@ -61,29 +70,13 @@ public class UpdateChecker {
                 return;
             }
             var currentVersion = FindItemAddOn.getInstance().getDescription().getVersion();
-            boolean currentIsSnapshot = isSnapshotVersion(currentVersion);
-            var latestVersionDetails = projectVersions.stream()
-                    .filter(v -> v != null && v.getVersionNumber() != null)
-                    .filter(v -> isSnapshotVersion(v.getVersionNumber()) == currentIsSnapshot)
-                    .findFirst()
-                    .orElse(null);
-            if (latestVersionDetails == null) {
-                Logger.logWarning("No matching " + (currentIsSnapshot ? "snapshot" : "release")
-                        + " version found on Modrinth");
-                updateAvailabilityConsumer.accept(false);
-                return;
-            }
-            var latestVersion = latestVersionDetails.getVersionNumber();
-            boolean isUpToDate = currentVersion.equals(latestVersion);
-            updateAvailabilityConsumer.accept(!isUpToDate);
-            if (!isUpToDate) {
-                if (currentIsSnapshot) {
-                    Logger.logWarning("Plugin has a new snapshot version available! (Version: " + latestVersion + ")");
-                } else {
-                    Logger.logWarning("Plugin has a new update available! (Version: " + latestVersion + ")");
-                }
-                Logger.logWarning("Download here: https://modrinth.com/plugin/shop-search/version/" + latestVersion);
-            }
+            var newer = newerVersion(projectVersions, currentVersion, Bukkit.getMinecraftVersion());
+            updateAvailabilityConsumer.accept(newer.isPresent());
+            newer.map(ProjectDetailsResponse::getVersionNumber).ifPresent(version -> {
+                Logger.logWarning("Plugin has a new " + (isSnapshotVersion(version) ? "snapshot version" : "update")
+                        + " available! (Version: " + version + ")");
+                Logger.logWarning("Download here: https://modrinth.com/plugin/shop-search/version/" + version);
+            });
         });
     }
 
@@ -93,6 +86,29 @@ public class UpdateChecker {
      */
     private static boolean isSnapshotVersion(String version) {
         return version != null && version.toUpperCase().contains("-SNAPSHOT");
+    }
+
+    /**
+     * Picks the version worth telling an admin about, if there is one: newer than theirs, of the same kind
+     * (release or snapshot), and made for the Minecraft version they run. Otherwise people on
+     * older servers would be sent to a jar that doesn't load there.
+     *
+     * @param newestFirst      the plugin's versions in the order Modrinth lists them
+     * @param current          the version that is running. If Modrinth doesn't know it, there is no telling what is newer, so nothing is said
+     * @param minecraftVersion the server's Minecraft version, like {@code 26.3}
+     */
+    static Optional<ProjectDetailsResponse> newerVersion(List<ProjectDetailsResponse> newestFirst, String current, String minecraftVersion) {
+        List<ProjectDetailsResponse> newer = newestFirst.stream()
+                .takeWhile(v -> !current.equals(v.getVersionNumber()))
+                .toList();
+        if (newer.size() == newestFirst.size()) {
+            return Optional.empty();
+        }
+        return newer.stream()
+                .filter(v -> v.getVersionNumber() != null && v.getGameVersions() != null)
+                .filter(v -> isSnapshotVersion(v.getVersionNumber()) == isSnapshotVersion(current))
+                .filter(v -> v.getGameVersions().contains(minecraftVersion))
+                .findFirst();
     }
 
     @Deprecated(since = "v2.0.7.7")
@@ -116,7 +132,8 @@ public class UpdateChecker {
         }
         Player player = event.getPlayer();
         if ((player.isOp() || player.hasPermission(PlayerPermsEnum.FINDITEM_ADMIN.value()))
-                && FindItemAddOn.isPluginOutdated()) {
+                && FindItemAddOn.isPluginOutdated()
+                && NOTIFIED_ADMINS.add(player.getUniqueId())) {
             String prefix = "&8["
                     + "&#55a800Q"
                     + "&#5ea800S"

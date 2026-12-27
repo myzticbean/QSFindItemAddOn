@@ -19,7 +19,7 @@
 package io.myzticbean.finditemaddon.utils.json;
 
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
 import io.myzticbean.finditemaddon.FindItemAddOn;
 import io.myzticbean.finditemaddon.models.HiddenShopModel;
 import io.myzticbean.finditemaddon.models.PlayerShopVisitModel;
@@ -37,11 +37,10 @@ import org.jetbrains.annotations.NotNull;
 
 import org.jetbrains.annotations.Nullable;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -54,6 +53,9 @@ import java.util.stream.Collectors;
 public class ShopSearchActivityStorageUtil {
 
     private static final String SHOP_SEARCH_ACTIVITY_JSON_FILE_NAME = "shops.json";
+
+    /** True once {@code shops.json} has been read. Until then nothing is written to it, or that would wipe whatever is in there. */
+    static volatile boolean loaded = false;
 
     @Getter
     private static final Map<String, Long> cooldowns = new HashMap<>();
@@ -138,8 +140,23 @@ public class ShopSearchActivityStorageUtil {
         return false;
     }
 
+    /**
+     * Brings the saved shops in line with QuickShop. If QuickShop comes back empty-handed, the saved shops stay,
+     * because that usually means it hasn't finished loading. Shops of a world that isn't loaded stay too:
+     * plugins like Multiverse load their worlds after this one, and QuickShop only lists those shops from then on.
+     */
     public static void syncShops() {
-        setGlobalShopsList(FindItemAddOn.getQsApiInstance().syncShopsListForStorage(globalShopsList));
+        List<ShopSearchActivityModel> saved = globalShopsList;
+        List<ShopSearchActivityModel> synced = new ArrayList<>(FindItemAddOn.getQsApiInstance().syncShopsListForStorage(saved));
+        if (synced.isEmpty() && !saved.isEmpty()) {
+            Logger.logWarning("QuickShop reports no shops. Keeping the " + saved.size()
+                    + " saved earlier, so hidden shops and visits aren't lost.");
+            return;
+        }
+        saved.stream()
+                .filter(shop -> shop.getWorldName() != null && Bukkit.getWorld(shop.getWorldName()) == null)
+                .forEach(synced::add);
+        setGlobalShopsList(synced);
     }
 
     /**
@@ -166,7 +183,7 @@ public class ShopSearchActivityStorageUtil {
                 shop.getLocation().getPitch(),
                 shop.getLocation().getYaw(),
                 shop.getOwner().toString(),
-                new ArrayList<>(),
+                new CopyOnWriteArrayList<>(),
                 false
         );
         globalShopsList.add(shopModel);
@@ -186,7 +203,7 @@ public class ShopSearchActivityStorageUtil {
                 shop.bukkitLocation().getPitch(),
                 shop.bukkitLocation().getYaw(),
                 QSHikariAPIHandler.convertQUserToUUID(shop.getOwner()).toString(),
-                new ArrayList<>(),
+                new CopyOnWriteArrayList<>(),
                 false
         );
         globalShopsList.add(shopModel);
@@ -208,54 +225,67 @@ public class ShopSearchActivityStorageUtil {
         shopsByLocation.remove(LocationKey.of(shopLocation));
     }
 
+    /**
+     * Reads {@code shops.json} and syncs it with QuickShop. A damaged file doesn't stop the plugin: it is moved to
+     * {@code shops.json.broken}, so you can still rescue what is in it, and the list starts out empty.
+     * If the file can't be read at all, it is left alone and nothing is saved until the next restart.
+     */
     public static void loadShopsFromFile() {
-        Gson gson = new GsonBuilder().create();
-        File file = new File(getShopJsonFilePath());
-        if(file.exists()) {
-            try (Reader reader = new FileReader(file)) {
-                ShopSearchActivityModel[] shopsArray = gson.fromJson(reader, ShopSearchActivityModel[].class);
-                if(shopsArray != null) {
-                    // Filter out any null elements from the array
-                    setGlobalShopsList(Arrays.stream(shopsArray)
-                            .filter(Objects::nonNull)
-                            .toList());
-                }
-                else {
-                    setGlobalShopsList(List.of());
-                }
-                Logger.logInfo("Loaded shops from file");
-            } catch (IOException e) {
-                Logger.logError("Failed to load shops from file", e);
+        Path file = getShopJsonFile();
+        try {
+            if (Files.exists(file)) {
+                readShops(file);
             }
+            loaded = true;
+        } catch (IOException e) {
+            Logger.logError("Couldn't read shops.json, so hidden shops and visits won't be saved until this is fixed and the server restarted", e);
         }
         syncShops();
     }
 
-    public static void saveShopsToFile() {
-        Gson gson = new GsonBuilder().create();
-        File file = new File(getShopJsonFilePath());
-        file.getParentFile().mkdir();
+    private static void readShops(Path file) throws IOException {
+        String json = new String(Files.readAllBytes(file));
         try {
-            file.createNewFile();
-            Writer writer = new FileWriter(file, false);
-            gson.toJson(globalShopsList, writer);
-            writer.flush();
-            writer.close();
-            Logger.logInfo("Saved shops to file");
+            ShopSearchActivityModel[] shops = new Gson().fromJson(json, ShopSearchActivityModel[].class);
+            setGlobalShopsList(shops == null ? List.of() : Arrays.stream(shops).filter(Objects::nonNull).toList());
+            Logger.logInfo("Loaded shops from file");
+        } catch (JsonParseException e) {
+            Path broken = file.resolveSibling(SHOP_SEARCH_ACTIVITY_JSON_FILE_NAME + ".broken");
+            Files.move(file, broken, StandardCopyOption.REPLACE_EXISTING);
+            setGlobalShopsList(List.of());
+            Logger.logError("shops.json is damaged, so the plugin starts with an empty one. The old file is now " + broken.getFileName()
+                    + ", in case you want to rescue hidden shops or visits from it. What is wrong with it: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Saves hidden shops and visits. They go to a second file first, then the two are swapped, so a crash or a full
+     * disk in the middle of it costs you the newest changes at most, never the whole file.
+     */
+    public static synchronized void saveShopsToFile() {
+        if (!loaded) {
+            return;
+        }
+        Path file = getShopJsonFile();
+        Path temporary = file.resolveSibling(SHOP_SEARCH_ACTIVITY_JSON_FILE_NAME + ".tmp");
+        try {
+            Files.createDirectories(file.getParent());
+            Files.write(temporary, new Gson().toJson(globalShopsList).getBytes());
+            Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+            Logger.logDebugInfo("Saved shops to file");
         } catch (IOException e) {
             Logger.logError("Failed to save shops to file", e);
         }
     }
 
-    private static @NotNull String getShopJsonFilePath() {
-        String path = FindItemAddOn.getInstance().getDataFolder().getAbsolutePath() + File.separator + SHOP_SEARCH_ACTIVITY_JSON_FILE_NAME;
-        Logger.logDebugInfo("shops.json file path: " + path);
-        return path;
+    private static Path getShopJsonFile() {
+        return FindItemAddOn.getInstance().getDataFolder().toPath().resolve(SHOP_SEARCH_ACTIVITY_JSON_FILE_NAME);
     }
 
     public static void migrateHiddenShopsToShopsJson() {
         File hiddenShopsJsonfile = new File(FindItemAddOn.getInstance().getDataFolder().getAbsolutePath() + "/" + HiddenShopStorageUtil.HIDDEN_SHOP_STORAGE_JSON_FILE_NAME);
-        if(hiddenShopsJsonfile.exists()) {
+        // Without any shops there is nothing to mark as hidden, and the file is deleted below. So wait for a start with shops.
+        if(hiddenShopsJsonfile.exists() && !globalShopsList.isEmpty()) {
             HiddenShopStorageUtil.loadHiddenShopsFromFile();
             if(HiddenShopStorageUtil.hiddenShopsList.size() > 0) {
                 for(int globalShopsList_i = 0 ; globalShopsList_i < globalShopsList.size() ; globalShopsList_i++) {

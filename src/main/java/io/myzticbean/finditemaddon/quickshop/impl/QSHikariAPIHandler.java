@@ -340,7 +340,7 @@ public class QSHikariAPIHandler implements QSApi<QuickShopAPI, Shop> {
                     shopLoc.getPitch(),
                     shopLoc.getYaw(),
                     convertQUserToUUID(shopItem.getOwner()).toString(),
-                    new ArrayList<>(),
+                    new CopyOnWriteArrayList<>(),
                     false
             );
             ShopSearchActivityModel shopGlobal = globalShopsMap.get(shopKey(shopTemp, shopTemp.getShopOwnerUUID()));

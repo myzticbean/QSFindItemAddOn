@@ -86,8 +86,9 @@ GriefPrevention was removed in this pass because nothing in `src/` imported it. 
     - A **full release** waits as a draft on GitHub. On Sunday at 15:07 UTC the oldest one waiting is tested on the newest Paper and QuickShop and goes out. If a test fails, nothing is published, it stays in line, and GitHub emails you.
     - Can't wait for Sunday, for example with a fix for something broken? Write `now` in the approval comment.
     - A **beta** goes out as soon as you approve it.
+    - After a full release the wiki is rebuilt from `docs/wiki/`, `CHANGELOG.md` and `sample-config.yml`. Edits made on the GitHub wiki itself are overwritten, so change the pages here.
     - To see what is next without publishing anything: Actions > Modrinth Release > Run workflow, with `dry_run` ticked.
-    - GitHub can start timed jobs late or skip one. If nothing has started by 15:45 UTC, run Modrinth Release by hand and leave the tag empty.
+    - The Sunday start comes from a small Cloudflare Worker in `.github/release-timer/`. Nothing started? Most likely its GitHub token has expired: `wrangler.toml` there explains how to replace it, and Cloudflare's logs show the exact error. Meanwhile, run Modrinth Release by hand and leave the tag empty.
     - Changed your mind? Delete the draft on GitHub, and its tag too if you want to use the same version number again.
 
     Check that the GitHub release and Modrinth version both show up with the right version string.

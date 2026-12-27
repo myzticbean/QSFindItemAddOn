@@ -12,10 +12,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -37,7 +37,7 @@ class QSHikariAPIHandlerSyncTest {
 
     private ShopSearchActivityModel saved(String owner, boolean hidden) {
         return new ShopSearchActivityModel("world", 1, 64, 1, 0, 0, owner,
-                new ArrayList<>(List.of(new PlayerShopVisitModel())), hidden);
+                new CopyOnWriteArrayList<>(List.of(new PlayerShopVisitModel())), hidden);
     }
 
     private ShopSearchActivityModel sync(ShopSearchActivityModel... saved) {

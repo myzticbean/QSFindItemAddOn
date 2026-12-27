@@ -71,7 +71,7 @@ public class SellSubCmd extends SubCommand {
 
     @Override
     public String getDescription() {
-        return "Find shops that sell a specific item";
+        return "Find shops that buy an item, so you can sell it";
     }
 
     @Override

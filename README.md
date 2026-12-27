@@ -1,5 +1,5 @@
 # Shop Search AddOn for QuickShop
-### Version: 2.0.8.3-RELEASE
+### Version: 2.0.9.0-SNAPSHOT
 
 An unofficial add-on for [QuickShop-Hikari](https://www.spigotmc.org/resources/100125/) that gives your players an in-game `/finditem` command to search every shop on the server at once, instead of walking around hoping to spot the right sign.
 
@@ -22,14 +22,14 @@ That's it, no extra setup is required to get the basic search working. Everythin
 
 ## Using `/finditem`
 
-- `/finditem TO_SELL <item>`: find shops that are selling this item, so you know where to buy it
-- `/finditem TO_BUY <item>`: find shops that are buying this item, so you know where to sell it
-- `/finditem TO_SELL *` or `/finditem TO_BUY *`: browse every shop on the server
+- `/finditem TO_BUY <item>`: find shops that sell an item, so you can buy it
+- `/finditem TO_SELL <item>`: find shops that buy an item, so you can sell it
+- `/finditem TO_BUY *` or `/finditem TO_SELL *`: browse every shop on the server
 - `/finditem hideshop`: while looking at a shop chest, hides that shop from search results
 - `/finditem revealshop`: makes a previously hidden shop searchable again
 - `/finditem` on its own shows the full command list in game
 
-The `TO_SELL` / `TO_BUY` labels describe what the *shop* does, same as QuickShop itself. If that wording feels backwards for your players, you can rename these in `config.yml` under `find-item-command.to-buy-autocomplete` and `to-sell-autocomplete`.
+The `TO_BUY` / `TO_SELL` labels describe what *you* want to do. If your players would understand other words better, you can rename them in `config.yml` under `find-item-command.to-buy-autocomplete` and `to-sell-autocomplete`.
 
 Players can also search by typing a partial item name (tab completion helps here), and custom items with custom model data are matched correctly, not just lumped in with the base item.
 
@@ -131,6 +131,7 @@ When you update the plugin, any new config options are added automatically to yo
 - [QuickShop-Hikari](https://www.spigotmc.org/resources/100125/) v6.3.0.0 or higher
 - [Vault](https://www.spigotmc.org/resources/34315/) with a compatible economy plugin
 - Paper 1.20 or higher (Folia is supported too)
+- Java 25
 
 **Note:** support for the older QuickShop Reremake fork has been dropped completely. If you're still on Reremake, this plugin won't work for you.
 
