@@ -18,8 +18,8 @@
 package io.myzticbean.finditemaddon.utils.platform;
 
 import io.myzticbean.finditemaddon.FindItemAddOn;
+import io.myzticbean.finditemaddon.utils.Text;
 import io.myzticbean.finditemaddon.utils.log.Logger;
-import me.kodysimpson.simpapi.colors.ColorTranslator;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.HumanEntity;
@@ -39,7 +39,7 @@ public class BukkitPlatformBridge implements PlatformBridge {
     @Override
     public void sendMessage(HumanEntity player, String message) {
         FindItemAddOn.getScheduler()
-                .runAtEntity(player, t -> player.sendMessage(ColorTranslator.translateColorCodes(message)));
+                .runAtEntity(player, t -> player.sendMessage(Text.of(message)));
     }
 
     @Override

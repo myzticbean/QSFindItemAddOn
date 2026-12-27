@@ -20,6 +20,7 @@ package io.myzticbean.finditemaddon.utils;
 import io.myzticbean.finditemaddon.FindItemAddOn;
 import io.myzticbean.finditemaddon.config.ConfigProvider;
 import io.myzticbean.finditemaddon.utils.api.modrinth.model.ProjectDetailsResponse;
+import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.Plugin;
@@ -31,7 +32,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
@@ -94,8 +95,8 @@ class UpdateCheckerTest {
             join(first);
             Player second = admin();
             join(second);
-            verify(first, times(2)).sendMessage(anyString()); // the news and the link, from the first join only
-            verify(second, times(2)).sendMessage(anyString());
+            verify(first, times(2)).sendMessage(any(Component.class)); // the news and the link, from the first join only
+            verify(second, times(2)).sendMessage(any(Component.class));
         }
     }
 

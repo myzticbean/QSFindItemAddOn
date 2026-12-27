@@ -21,7 +21,7 @@ import com.ghostchu.quickshop.api.command.CommandHandler;
 import io.myzticbean.finditemaddon.FindItemAddOn;
 import io.myzticbean.finditemaddon.handlers.command.CmdExecutorHandler;
 import io.myzticbean.finditemaddon.models.enums.PlayerPermsEnum;
-import me.kodysimpson.simpapi.colors.ColorTranslator;
+import io.myzticbean.finditemaddon.utils.Text;
 import org.apache.commons.lang3.StringUtils;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -69,8 +69,7 @@ public class FindItemCmdHikariImpl implements CommandHandler<Player> {
     @Override
     public void onCommand(Player commandSender, @NotNull String label, @NotNull String[] args) {
         if (args.length == 0) {
-            commandSender.sendMessage(ColorTranslator
-                    .translateColorCodes(FindItemAddOn.getConfigProvider().PLUGIN_PREFIX + "&cIncorrect usage!"));
+            commandSender.sendMessage(Text.of(FindItemAddOn.getConfigProvider().PLUGIN_PREFIX + "&cIncorrect usage!"));
         } else if (args.length == 1) {
             if (commandSender.hasPermission(PlayerPermsEnum.FINDITEM_HIDESHOP.value())
                     && !FindItemAddOn.getConfigProvider().FIND_ITEM_CMD_REMOVE_HIDE_REVEAL_SUBCMDS) {
@@ -79,11 +78,11 @@ public class FindItemCmdHikariImpl implements CommandHandler<Player> {
                 } else if (args[0].equalsIgnoreCase(revealShopSubCommand)) {
                     cmdExecutor.handleRevealShop(commandSender);
                 } else {
-                    commandSender.sendMessage(ColorTranslator.translateColorCodes(
+                    commandSender.sendMessage(Text.of(
                             FindItemAddOn.getConfigProvider().PLUGIN_PREFIX + "&cIncorrect usage!"));
                 }
             } else {
-                commandSender.sendMessage(ColorTranslator.translateColorCodes(
+                commandSender.sendMessage(Text.of(
                         FindItemAddOn.getConfigProvider().PLUGIN_PREFIX + "&cYou don't have permission to use that!"));
             }
         } else {

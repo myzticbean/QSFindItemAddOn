@@ -23,7 +23,6 @@ import io.myzticbean.finditemaddon.utils.api.modrinth.ModrinthService;
 import io.myzticbean.finditemaddon.utils.api.modrinth.model.ProjectDetailsResponse;
 import io.myzticbean.finditemaddon.utils.async.VirtualThreadScheduler;
 import io.myzticbean.finditemaddon.utils.log.Logger;
-import me.kodysimpson.simpapi.colors.ColorTranslator;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -130,12 +129,12 @@ public class UpdateChecker {
                     + "&#b0a800O"
                     + "&#b6a800n"
                     + "&8] ";
-            player.sendMessage(ColorTranslator.translateColorCodes(
+            player.sendMessage(Text.of(
                     prefix
                             + "&#59b300Hey &#73e600" + player.getName()
                             + "&#59b300! Plugin has an update... You are still on v"
                             + FindItemAddOn.getInstance().getPluginMeta().getVersion()));
-            player.sendMessage(ColorTranslator.translateColorCodes(prefix + "&#59b300Download here: &#a3a3c2&n" + MODRINTH_DOWNLOAD_LINK));
+            player.sendMessage(Text.of(prefix + "&#59b300Download here: &#a3a3c2&n" + MODRINTH_DOWNLOAD_LINK));
         }
     }
 

@@ -38,6 +38,7 @@ import io.myzticbean.finditemaddon.models.enums.PlayerPermsEnum;
 import io.myzticbean.finditemaddon.quickshop.QSApi;
 import io.myzticbean.finditemaddon.quickshop.impl.QSHikariAPIHandler;
 import io.myzticbean.finditemaddon.scheduledtasks.Task15MinInterval;
+import io.myzticbean.finditemaddon.utils.Text;
 import io.myzticbean.finditemaddon.utils.UpdateChecker;
 import io.myzticbean.finditemaddon.utils.async.VirtualThreadScheduler;
 import io.myzticbean.finditemaddon.utils.json.ShopSearchActivityStorageUtil;
@@ -45,7 +46,6 @@ import io.myzticbean.finditemaddon.utils.log.Logger;
 import io.myzticbean.finditemaddon.utils.platform.BukkitPlatformBridge;
 import io.myzticbean.finditemaddon.utils.platform.PlatformBridge;
 import lombok.Getter;
-import me.kodysimpson.simpapi.colors.ColorTranslator;
 import me.kodysimpson.simpapi.command.CommandManager;
 import me.kodysimpson.simpapi.command.SubCommand;
 import org.apache.commons.lang3.StringUtils;
@@ -301,17 +301,17 @@ public final class FindItemAddOn extends JavaPlugin {
                     "Search for items from all shops using an interactive GUI",
                     "/finditem",
                     (commandSender, subCommandList) -> {
-                        commandSender.sendMessage(ColorTranslator.translateColorCodes(""));
-                        commandSender.sendMessage(ColorTranslator.translateColorCodes("&7------------------------"));
-                        commandSender.sendMessage(ColorTranslator.translateColorCodes("&6&lShop Search Commands"));
-                        commandSender.sendMessage(ColorTranslator.translateColorCodes("&7------------------------"));
+                        commandSender.sendMessage(Text.of(""));
+                        commandSender.sendMessage(Text.of("&7------------------------"));
+                        commandSender.sendMessage(Text.of("&6&lShop Search Commands"));
+                        commandSender.sendMessage(Text.of("&7------------------------"));
                         for (SubCommand subCommand : subCommandList) {
-                            commandSender.sendMessage(ColorTranslator.translateColorCodes("&#ff9933" + subCommand.getSyntax() + " &#a3a3c2" + subCommand.getDescription()));
+                            commandSender.sendMessage(Text.of("&#ff9933" + subCommand.getSyntax() + " &#a3a3c2" + subCommand.getDescription()));
                         }
-                        commandSender.sendMessage(ColorTranslator.translateColorCodes(""));
-                        commandSender.sendMessage(ColorTranslator.translateColorCodes("&#b3b300Command aliases:"));
-                        aliases.forEach(alias -> commandSender.sendMessage(ColorTranslator.translateColorCodes("&8&l» &#2db300/" + alias)));
-                        commandSender.sendMessage(ColorTranslator.translateColorCodes(""));
+                        commandSender.sendMessage(Text.of(""));
+                        commandSender.sendMessage(Text.of("&#b3b300Command aliases:"));
+                        aliases.forEach(alias -> commandSender.sendMessage(Text.of("&8&l» &#2db300/" + alias)));
+                        commandSender.sendMessage(Text.of(""));
                     },
                     aliases,
                     subCommands);
@@ -335,18 +335,18 @@ public final class FindItemAddOn extends JavaPlugin {
                                         || (!commandSender.isOp() && (commandSender.hasPermission(PlayerPermsEnum.FINDITEM_ADMIN.value())
                                         || commandSender.hasPermission(PlayerPermsEnum.FINDITEM_RELOAD.value())))
                         ) {
-                            commandSender.sendMessage(ColorTranslator.translateColorCodes(""));
-                            commandSender.sendMessage(ColorTranslator.translateColorCodes("&7-----------------------------"));
-                            commandSender.sendMessage(ColorTranslator.translateColorCodes("&6&lShop Search Admin Commands"));
-                            commandSender.sendMessage(ColorTranslator.translateColorCodes("&7-----------------------------"));
+                            commandSender.sendMessage(Text.of(""));
+                            commandSender.sendMessage(Text.of("&7-----------------------------"));
+                            commandSender.sendMessage(Text.of("&6&lShop Search Admin Commands"));
+                            commandSender.sendMessage(Text.of("&7-----------------------------"));
 
                             for (SubCommand subCommand : subCommandList) {
-                                commandSender.sendMessage(ColorTranslator.translateColorCodes("&#ff1a1a" + subCommand.getSyntax() + " &#a3a3c2" + subCommand.getDescription()));
+                                commandSender.sendMessage(Text.of("&#ff1a1a" + subCommand.getSyntax() + " &#a3a3c2" + subCommand.getDescription()));
                             }
-                            commandSender.sendMessage(ColorTranslator.translateColorCodes(""));
-                            commandSender.sendMessage(ColorTranslator.translateColorCodes("&#b3b300Command alias:"));
-                            alias.forEach(alias_i -> commandSender.sendMessage(ColorTranslator.translateColorCodes("&8&l» &#2db300/" + alias_i)));
-                            commandSender.sendMessage(ColorTranslator.translateColorCodes(""));
+                            commandSender.sendMessage(Text.of(""));
+                            commandSender.sendMessage(Text.of("&#b3b300Command alias:"));
+                            alias.forEach(alias_i -> commandSender.sendMessage(Text.of("&8&l» &#2db300/" + alias_i)));
+                            commandSender.sendMessage(Text.of(""));
                         }
                     },
                     alias,

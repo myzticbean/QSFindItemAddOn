@@ -19,7 +19,7 @@ package io.myzticbean.finditemaddon.commands.simpapi;
 
 import io.myzticbean.finditemaddon.FindItemAddOn;
 import io.myzticbean.finditemaddon.handlers.command.CmdExecutorHandler;
-import me.kodysimpson.simpapi.colors.ColorTranslator;
+import io.myzticbean.finditemaddon.utils.Text;
 import me.kodysimpson.simpapi.command.SubCommand;
 import org.apache.commons.lang3.StringUtils;
 import org.bukkit.Material;
@@ -81,7 +81,7 @@ public class SellSubCmd extends SubCommand {
     @Override
     public void perform(CommandSender commandSender, String[] args) {
         if(args.length != 2)
-            commandSender.sendMessage(ColorTranslator.translateColorCodes(
+            commandSender.sendMessage(Text.of(
                     FindItemAddOn.getConfigProvider().PLUGIN_PREFIX
                             + FindItemAddOn.getConfigProvider().FIND_ITEM_CMD_INCORRECT_USAGE_MSG));
         else

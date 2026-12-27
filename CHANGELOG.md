@@ -11,6 +11,7 @@
 ### Changes (technical)
 - `api-version` is `26.1`
 - Removed what was left of QuickShop Reremake (which hasn't worked for a long time), the stock cache for QuickShop-Hikari before v6, the trial period, the Spigot fallbacks and other unused code
+- Chat, the log and command help use Paper's text components instead of colour codes. The log looks the same as before
 
 ## Release 2.0.9.0
 

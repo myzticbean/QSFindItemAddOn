@@ -28,7 +28,6 @@ import io.myzticbean.finditemaddon.quickshop.impl.QSHikariAPIHandler;
 import io.myzticbean.finditemaddon.utils.async.VirtualThreadScheduler;
 import io.myzticbean.finditemaddon.utils.log.Logger;
 import lombok.Getter;
-import me.kodysimpson.simpapi.colors.ColorTranslator;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -124,15 +123,15 @@ public class ShopSearchActivityStorageUtil {
                 isCooldownTimeElapsed = true;
             }
             if(isCooldownTimeElapsed) {
-                Logger.logDebugInfo(ColorTranslator.translateColorCodes("&6" + player.getName() + " is out of cooldown"));
+                Logger.logDebugInfo("&6" + player.getName() + " is out of cooldown");
                 return true;
             }
             else {
-                Logger.logDebugInfo(ColorTranslator.translateColorCodes("&6" + player.getName() + " still has cooldown"));
+                Logger.logDebugInfo("&6" + player.getName() + " still has cooldown");
                 return false;
             }
         }
-        Logger.logDebugInfo(ColorTranslator.translateColorCodes("&6Shop not found, returning false for cooldown check"));
+        Logger.logDebugInfo("&6Shop not found, returning false for cooldown check");
         return false;
     }
 

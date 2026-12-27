@@ -18,46 +18,48 @@
 package io.myzticbean.finditemaddon.utils.log;
 
 import io.myzticbean.finditemaddon.FindItemAddOn;
+import io.myzticbean.finditemaddon.utils.Text;
 import lombok.experimental.UtilityClass;
-import me.kodysimpson.simpapi.colors.ColorTranslator;
+import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import org.bukkit.Bukkit;
 import org.jetbrains.annotations.NotNull;
 
 /**
+ * Everything the plugin writes to the server log. Colour codes work here too.
  * @author myzticbean
  */
 @UtilityClass
 public class Logger {
 
-    public static final String QS_FIND_ITEM_ADD_ON = "[QuickShop-FindItemAddOn] ";
-    public static final String QS_FIND_ITEM_ADD_ON_DEBUG_LOG = "[QuickShop-FindItemAddOn-DEBUG] ";
+    // Paper puts the logger's name in front of every line, so there is no need to add a prefix here
+    private static final ComponentLogger LOGGER = ComponentLogger.logger("QuickShop-FindItemAddOn");
+    private static final ComponentLogger DEBUG_LOGGER = ComponentLogger.logger("QuickShop-FindItemAddOn-DEBUG");
 
     public static void logDebugInfo(String text) {
         if(FindItemAddOn.getConfigProvider().isDebugModeEnabled()) {
-            Bukkit.getLogger().warning(ColorTranslator.translateColorCodes(QS_FIND_ITEM_ADD_ON_DEBUG_LOG + getMainOrAsyncThreadLogText() + text));
+            // As a warning, because servers don't show real debug messages unless you reconfigure their logging
+            DEBUG_LOGGER.warn(Text.of(getMainOrAsyncThreadLogText() + text));
         }
     }
 
     public static void logInfo(String text) {
-        Bukkit.getLogger().info(ColorTranslator.translateColorCodes(QS_FIND_ITEM_ADD_ON + getMainOrAsyncThreadLogText() + text));
+        LOGGER.info(Text.of(getMainOrAsyncThreadLogText() + text));
     }
 
     public static void logError(String text) {
-        Bukkit.getLogger().severe(ColorTranslator.translateColorCodes(QS_FIND_ITEM_ADD_ON + text));
+        LOGGER.error(Text.of(text));
     }
 
     public static void logError(Exception e) {
-        Bukkit.getLogger().severe(ColorTranslator.translateColorCodes(QS_FIND_ITEM_ADD_ON + e.getMessage()));
-        e.printStackTrace();
+        LOGGER.error(Text.of(String.valueOf(e.getMessage())), e);
     }
 
     public static void logError(String errorMessage, Exception e) {
-        Bukkit.getLogger().severe(ColorTranslator.translateColorCodes(QS_FIND_ITEM_ADD_ON + errorMessage + ": " + e.getMessage()));
-        e.printStackTrace();
+        LOGGER.error(Text.of(errorMessage + ": " + e.getMessage()), e);
     }
 
     public static void logWarning(String text) {
-        Bukkit.getLogger().warning(ColorTranslator.translateColorCodes(QS_FIND_ITEM_ADD_ON + text));
+        LOGGER.warn(Text.of(text));
     }
 
     private static String getMainOrAsyncThreadLogText() {
