@@ -46,7 +46,6 @@ import io.myzticbean.finditemaddon.utils.log.Logger;
 import io.myzticbean.finditemaddon.utils.platform.BukkitPlatformBridge;
 import io.myzticbean.finditemaddon.utils.platform.PlatformBridge;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
 import me.kodysimpson.simpapi.colors.ColorTranslator;
 import me.kodysimpson.simpapi.command.CommandManager;
 import me.kodysimpson.simpapi.command.SubCommand;
@@ -59,10 +58,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.module.ModuleDescriptor.Version;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -70,14 +65,7 @@ import java.util.List;
 /**
  * @author myzticbean
  */
-@Slf4j
 public final class FindItemAddOn extends JavaPlugin {
-
-    // ONLY FOR SNAPSHOT BUILDS
-    // Change it to whenever you want your snapshot trial build to expire
-    private static final boolean ENABLE_TRIAL_PERIOD = false;
-    private static final int TRIAL_END_YEAR = 2024, TRIAL_END_MONTH = 5, TRIAL_END_DAY = 5;
-    // ************************************************************************************
 
     private static Plugin pluginInstance;
     @Getter
@@ -102,7 +90,6 @@ public final class FindItemAddOn extends JavaPlugin {
     private static final String QUICKSHOP = "QuickShop-Hikari";
     private static final String MIN_QUICKSHOP_VERSION = "6.3.0.0";
     private static final int BS_PLUGIN_METRIC_ID = 12382;
-    private static final int SPIGOT_PLUGIN_ID = 95104;
     private static final String MODRINTH_PROJECT_SLUG = "asp13ugE";
     private static final int REPEATING_TASK_SCHEDULE_TICKS = 15 * 60 * 20;
     @Getter
@@ -111,8 +98,6 @@ public final class FindItemAddOn extends JavaPlugin {
     private static UpdateChecker updateChecker;
     @Getter
     private static boolean isPluginOutdated = false;
-    @Getter
-    private static boolean qSReremakeInstalled = false;
     private static QSApi<?, ?> qsApi;
     @Getter
     private static BentoBoxPlugin bentoboxPlugin;
@@ -126,7 +111,7 @@ public final class FindItemAddOn extends JavaPlugin {
         Logger.logInfo("A Shop Search AddOn for QuickShop developed by myzticbean");
 
         // Show warning if it's a snapshot build
-        if(this.getDescription().getVersion().toLowerCase().contains("snapshot")) {
+        if(this.getPluginMeta().getVersion().toLowerCase().contains("snapshot")) {
             Logger.logWarning("This is a SNAPSHOT build! NOT recommended for production servers.");
             Logger.logWarning("If you find any bugs, please report them here: https://github.com/myzticbean/QSFindItemAddOn/issues");
         }
@@ -141,23 +126,6 @@ public final class FindItemAddOn extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-
-        if(ENABLE_TRIAL_PERIOD) {
-            Logger.logWarning("THIS IS A TRIAL BUILD!");
-            LocalDateTime trialEndDate = LocalDate.of(TRIAL_END_YEAR, TRIAL_END_MONTH, TRIAL_END_DAY).atTime(LocalTime.MIDNIGHT);
-            LocalDateTime today = LocalDateTime.now();
-            long daysRemaining = ChronoUnit.DAYS.between(today, trialEndDate);
-            boolean hasPassed = daysRemaining < 0;
-            if(hasPassed) {
-                Logger.logError("Your trial has expired! Please contact the developer.");
-                getServer().getPluginManager().disablePlugin(this);
-                return;
-            } else {
-                Logger.logWarning("You have " + daysRemaining + " days remaining in your trial.");
-            }
-        }
-
-        qSReremakeInstalled = Bukkit.getPluginManager().isPluginEnabled("QuickShop");
 
         // Registering Bukkit event listeners
         initBukkitEventListeners();
@@ -197,16 +165,9 @@ public final class FindItemAddOn extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-//        else if(isQSReremakeInstalled()) {
-//            Logger.logInfo("Found QuickShop-Reremake");
-//            qsApi = new QSReremakeAPIHandler();
-//            qsApi.registerSubCommand();
-//        }
-        else {
-            Logger.logInfo("Found QuickShop-Hikari");
-            qsApi = new QSHikariAPIHandler();
-            qsApi.registerSubCommand();
-        }
+        Logger.logInfo("Found QuickShop-Hikari");
+        qsApi = new QSHikariAPIHandler();
+        qsApi.registerSubCommand();
 
         // Load all hidden shops from file
         ShopSearchActivityStorageUtil.loadShopsFromFile();
@@ -249,7 +210,7 @@ public final class FindItemAddOn extends JavaPlugin {
             problem = " is not installed";
         }
         else {
-            String version = quickShop.getDescription().getVersion();
+            String version = quickShop.getPluginMeta().getVersion();
             try {
                 if(Version.parse(version.split("-")[0]).compareTo(Version.parse(MIN_QUICKSHOP_VERSION)) >= 0) {
                     return null;
@@ -307,10 +268,6 @@ public final class FindItemAddOn extends JavaPlugin {
 
     public static void removePlayerMenuUtility(Player p) {
         playerMenuUtilityMap.remove(p);
-    }
-
-    public static int getPluginID() {
-        return SPIGOT_PLUGIN_ID;
     }
 
     public static String getModrinthProjectSlug() {
@@ -399,10 +356,6 @@ public final class FindItemAddOn extends JavaPlugin {
         } catch (NoSuchFieldException | IllegalAccessException e) {
             Logger.logError(e);
         }
-    }
-
-    public static void setQSReremakeInstalled(boolean qSReremakeInstalled) {
-        FindItemAddOn.qSReremakeInstalled = qSReremakeInstalled;
     }
 
     public static QSApi<?, ?> getQsApiInstance() {

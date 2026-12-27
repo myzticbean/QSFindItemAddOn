@@ -29,7 +29,6 @@ import com.ghostchu.quickshop.util.Util;
 import io.myzticbean.finditemaddon.quickshop.QSApi;
 import io.myzticbean.finditemaddon.commands.quickshop.subcommands.FindItemCmdHikariImpl;
 import io.myzticbean.finditemaddon.FindItemAddOn;
-import io.myzticbean.finditemaddon.models.CachedShop;
 import io.myzticbean.finditemaddon.models.FoundShopItemModel;
 import io.myzticbean.finditemaddon.models.ShopSearchActivityModel;
 import io.myzticbean.finditemaddon.models.enums.PlayerPermsEnum;
@@ -51,7 +50,6 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,8 +57,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -72,22 +68,14 @@ import java.util.function.Predicate;
  */
 public class QSHikariAPIHandler implements QSApi<QuickShopAPI, Shop> {
 
-    private static final int SHOP_CACHE_TIMEOUT_SECONDS = 5*60;
     private static final int PERMISSION_CHECK_TIMEOUT_SECONDS = 5;
     private static final int CHUNK_LOAD_TIMEOUT_SECONDS = 5;
     /** Shared timeout for the stock/space reads in {@link #resolveStockOrSpaceAsync}. */
     private static final int STOCK_READ_TIMEOUT_SECONDS = 5;
     private final QuickShopAPI api;
-    private final String pluginVersion;
-    private final ConcurrentMap<Long, CachedShop> shopCache;
-    private final boolean isQSHikariShopCacheImplemented;
 
     public QSHikariAPIHandler() {
         api = QuickShopAPI.getInstance();
-        pluginVersion = Bukkit.getPluginManager().getPlugin("QuickShop-Hikari").getDescription().getVersion();
-        Logger.logInfo("Initializing Shop caching");
-        shopCache = new ConcurrentHashMap<>();
-        isQSHikariShopCacheImplemented = checkIfQSHikariShopCacheImplemented();
     }
 
     public CompletableFuture<List<FoundShopItemModel>> findItemBasedOnTypeFromAllShops(ItemStack item, boolean toBuy, Player searchingPlayer) {
@@ -386,11 +374,6 @@ public class QSHikariAPIHandler implements QSApi<QuickShopAPI, Shop> {
     }
 
     @Override
-    public boolean isQSShopCacheImplemented() {
-        return isQSHikariShopCacheImplemented;
-    }
-
-    @Override
     public int processUnknownStockSpace(Location shopLoc, boolean toBuy) {
         // This process needs to run in MAIN thread
         Util.ensureThread(false);
@@ -429,37 +412,6 @@ public class QSHikariAPIHandler implements QSApi<QuickShopAPI, Shop> {
             return stockOrSpace == 0;
         }
         return false;
-    }
-
-    private int getRemainingStockOrSpaceFromShopCache(Shop shop, boolean fetchRemainingStock) {
-        if (isQSHikariShopCacheImplemented) {
-            // New feature available
-            int stockOrSpace = (fetchRemainingStock ? shop.getRemainingStock() : shop.getRemainingSpace());
-            Logger.logDebugInfo("Stock/Space from cache: " + stockOrSpace);
-            return stockOrSpace;
-        } else {
-            // Show warning
-            Logger.logWarning("Update recommended to QuickShop-Hikari v6+! You are still using v" + pluginVersion);
-            // PREPARE FOR LAG
-            CachedShop cachedShop = shopCache.get(shop.getShopId());
-            if (cachedShop == null || QSApi.isTimeDifferenceGreaterThanSeconds(cachedShop.getLastFetched(), new Date(), SHOP_CACHE_TIMEOUT_SECONDS)) {
-                cachedShop = CachedShop.builder()
-                        .shopId(shop.getShopId())
-                        .remainingStock(shop.getRemainingStock())
-                        .remainingSpace(shop.getRemainingSpace())
-                        .lastFetched(new Date())
-                        .build();
-                shopCache.put(cachedShop.getShopId(), cachedShop);
-                Logger.logDebugInfo("Adding to ShopCache: " + shop.getShopId());
-            }
-            return (fetchRemainingStock ? cachedShop.getRemainingStock() : cachedShop.getRemainingSpace());
-        }
-    }
-
-    private boolean checkIfQSHikariShopCacheImplemented() {
-        String mainVersionStr = pluginVersion.split("\\.")[0];
-        int mainVersion = Integer.parseInt(mainVersionStr);
-        return mainVersion >= 6;
     }
 
     private boolean isShopInLockedBentoboxIsland(Shop shop, Player searchingPlayer) {
@@ -528,7 +480,7 @@ public class QSHikariAPIHandler implements QSApi<QuickShopAPI, Shop> {
             return toBuy
                     ? shop.getRemainingStockAsync().orTimeout(STOCK_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                             .exceptionally(ex -> logAndDefault("Live stock read failed", shop, ex, 0))
-                    : VirtualThreadScheduler.supplyAsync(() -> getRemainingStockOrSpaceFromShopCache(shop, false));
+                    : VirtualThreadScheduler.supplyAsync(shop::getRemainingSpace);
         }
         return readStockOrSpaceFromQsCountCacheAsync(shop, toBuy)
                 .thenComposeAsync(cachedValue -> {

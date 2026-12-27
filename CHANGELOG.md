@@ -1,3 +1,17 @@
+## Release 2.0.10.0
+
+**You need Minecraft 26.1 or newer for this one.** On anything older, stay on 2.0.9.0: it keeps working, and it doesn't nag you about updates your server can't load.
+
+### What's new for server owners
+- An item in `blacklisted-materials` that doesn't exist is now named in the log. Until now it was skipped without a word, so a typo meant the item wasn't blocked. If you still have a name from before Minecraft 1.20.5 in there, like `GRASS_PATH`, change it to today's name (`DIRT_PATH`).
+
+### For developers
+- **Internal classes were renamed or removed.** If your plugin reaches into `io.myzticbean.finditemaddon`, check it against this version. A supported API is planned, so you won't have to do that for good.
+
+### Changes (technical)
+- `api-version` is `26.1`
+- Removed what was left of QuickShop Reremake (which hasn't worked for a long time), the stock cache for QuickShop-Hikari before v6, the trial period, the Spigot fallbacks and other unused code
+
 ## Release 2.0.9.0
 
 **Still on a Minecraft version older than 26.1? This is the release to stay on.** It runs on every server 2.0.8.x runs on. The next one, 2.0.10.0, needs Minecraft 26.1 or newer.

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Bukkit/Paper plugin that adds a `/finditem` command for searching items across all QuickShop-Hikari shops on a Minecraft server. Also exposes `/finditemadmin` (alias `/fiadmin`) for reload/debug. Java 25, built with Maven, shaded into a single jar. Paper 1.20+ API, with Folia support via FoliaLib.
+Bukkit/Paper plugin that adds a `/finditem` command for searching items across all QuickShop-Hikari shops on a Minecraft server. Also exposes `/finditemadmin` (alias `/fiadmin`) for reload/debug. Java 25, built with Maven, shaded into a single jar. Needs Paper 26.1 or newer, with Folia support via FoliaLib.
 
 ## Build & Run
 
@@ -29,7 +29,7 @@ Bukkit/Paper plugin that adds a `/finditem` command for searching items across a
 3. `runPluginStartupTasks` — hard-requires QuickShop-Hikari, instantiates the `QSApi` impl, loads `shops.json`, sets up optional integrations, registers the 15-min async task, bStats, and the update checker.
 
 ### QuickShop abstraction
-`quickshop/QSApi.java` is a generic interface (`QSApi<SHOP, PLAYER>`) over the shop plugin. Only `QSHikariAPIHandler` is active; `QSReremakeAPIHandler` is dead code retained for reference (Reremake support was dropped). All shop queries (search-to-buy, search-to-sell, material filters, stock checks, enchantment/potion metadata) go through this interface. When touching shop logic, add methods on `QSApi` and implement in `QSHikariAPIHandler` — do **not** call QuickShop APIs from command/GUI code directly.
+`quickshop/QSApi.java` is a generic interface (`QSApi<QS_INSTANCE, SHOP>`) over the shop plugin, implemented by `QSHikariAPIHandler`. All shop queries (search-to-buy, search-to-sell, material filters, stock checks, enchantment/potion metadata) go through this interface. When touching shop logic, add methods on `QSApi` and implement in `QSHikariAPIHandler` — do **not** call QuickShop APIs from command/GUI code directly.
 
 ### Commands
 Built on `me.kodysimpson.simpapi.command.CommandManager` (SimpAPI). Subcommand classes in `commands/simpapi/` (`BuySubCmd`, `SellSubCmd`, `HideShopSubCmd`, `RevealShopSubCmd`, `ReloadSubCmd`, `DebugSubCmd`) are registered by reflection via `CommandManager.createCoreCommand`. The `hide`/`reveal` subcommands are conditionally included based on `FIND_ITEM_CMD_REMOVE_HIDE_REVEAL_SUBCMDS`. There is also a `commands/quickshop/` package that registers a subcommand directly under `/qs` via `QSApi.registerSubCommand()`.
@@ -49,10 +49,10 @@ Each lives in `dependencies/` as a static setup-and-check class: `PlayerWarpsPlu
 - Any call that touches a shop's block / chunk / location on Folia must be wrapped in the scheduler's region task.
 
 ### Config
-`config/ConfigSetup` handles file creation, missing-key backfill, and writing out `sample-config.yml`. `config/ConfigProvider` is the typed accessor used throughout the code (`FindItemAddOn.getConfigProvider().SOME_KEY`). When adding a config option: add the field + parse logic in `ConfigProvider`, add the default to `resources/config.yml`, update `ConfigSetup.checkForMissingProperties()` so existing installs get the new key, and **increment `config-version`** (currently 21) in the default config.
+`config/ConfigSetup` handles file creation, missing-key backfill, and writing out `sample-config.yml`. `config/ConfigProvider` is the typed accessor used throughout the code (`FindItemAddOn.getConfigProvider().SOME_KEY`). When adding a config option: add the field + parse logic in `ConfigProvider`, add the default to `resources/config.yml`, update `ConfigSetup.checkForMissingProperties()` so existing installs get the new key, and **increment `config-version`** (currently 22) in the default config.
 
 ### Permissions
-All permission nodes are declared in `models/enums/PlayerPermsEnum`. Use `PlayerPermsEnum.PERMISSION_NAME.getPermission()` for checks — never hardcode permission strings. The nodes are: `finditem.use`, `finditem.hideshop`, `finditem.reload`, `finditem.admin`, `finditem.shoptp`, `finditem.shoptp.own`, `finditem.shoptp-delay.bypass`, `finditem.shoptp.bypass-safetycheck`.
+All permission nodes are declared in `models/enums/PlayerPermsEnum`. Use `PlayerPermsEnum.PERMISSION_NAME.value()` for checks — never hardcode permission strings. The nodes are: `finditem.use`, `finditem.hideshop`, `finditem.reload`, `finditem.admin`, `finditem.shoptp`, `finditem.shoptp.own`, `finditem.shoptp-delay.bypass`, `finditem.shoptp.bypass-safetycheck`.
 
 ### Shop cache sync
 `handlers/events/ShopCreateEventListener` and `ShopDeleteEventListener` keep the in-memory shop list in sync when shops are created or removed at runtime. Any feature that modifies the cached shop list must go through these listeners, not inline in command handlers.
@@ -66,7 +66,7 @@ As of v2.0.8.0, `MenuListener` handles `InventoryClickEvent` asynchronously. Any
 ## Conventions
 
 - PascalCase classes, camelCase methods/variables, ALL_CAPS constants.
-- Lombok is available and used (`@Getter`, `@Slf4j`) — prefer it over hand-written boilerplate.
+- Lombok is available and used (`@Getter`, `@UtilityClass`) — prefer it over hand-written boilerplate.
 - Logging goes through `utils/log/Logger` (`logInfo`, `logWarning`, `logError`), not `System.out` or raw `getLogger()`.
 - Permissions checks always use `PlayerPermsEnum`, never hardcoded strings.
 - A change that players or admins notice isn't finished until its page in `docs/wiki/` is updated in the same PR. Never edit the wiki on GitHub, the next full release overwrites it. `docs/wiki/build.mjs` adds the sample config and the changelog pages.

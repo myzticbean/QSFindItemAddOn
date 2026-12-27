@@ -167,6 +167,8 @@ public class ConfigProvider {
                 var materialObj = Material.getMaterial(material);
                 if(materialObj != null) {
                     blacklistedMaterialsList.add(materialObj);
+                } else {
+                    Logger.logWarning("Unknown item '" + material + "' in blacklisted-materials");
                 }
             });
         }

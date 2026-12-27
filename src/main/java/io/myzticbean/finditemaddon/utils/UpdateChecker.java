@@ -29,12 +29,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerJoinEvent;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.URL;
 import java.util.List;
 import java.util.Optional;
-import java.util.Scanner;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -45,7 +41,6 @@ import java.util.function.Consumer;
  */
 public class UpdateChecker {
 
-    private static final String SPIGOT_DOWNLOAD_LINK = "https://www.spigotmc.org/resources/" + FindItemAddOn.getPluginID() + "/";
     private static final String MODRINTH_DOWNLOAD_LINK = "https://modrinth.com/plugin/shop-search/versions/";
     /** Admins who already heard about the update. One message until the next restart is plenty. */
     private static final Set<UUID> NOTIFIED_ADMINS = ConcurrentHashMap.newKeySet();
@@ -69,7 +64,7 @@ public class UpdateChecker {
                 updateAvailabilityConsumer.accept(false);
                 return;
             }
-            var currentVersion = FindItemAddOn.getInstance().getDescription().getVersion();
+            var currentVersion = FindItemAddOn.getInstance().getPluginMeta().getVersion();
             var newer = newerVersion(projectVersions, currentVersion, Bukkit.getMinecraftVersion());
             updateAvailabilityConsumer.accept(newer.isPresent());
             newer.map(ProjectDetailsResponse::getVersionNumber).ifPresent(version -> {
@@ -111,21 +106,6 @@ public class UpdateChecker {
                 .findFirst();
     }
 
-    @Deprecated(since = "v2.0.7.7")
-    public void getLatestVersion(Consumer<String> consumer) {
-        FindItemAddOn.getScheduler().runAsync((t) -> {
-            try (
-                    InputStream inputStream = new URL("https://api.spigotmc.org/legacy/update.php?resource=" + FindItemAddOn.getPluginID()).openStream();
-                    Scanner scanner = new Scanner(inputStream)) {
-                if (scanner.hasNext()) {
-                    consumer.accept(scanner.next());
-                }
-            } catch (IOException exception) {
-                Logger.logError("Update checker is broken, can't find an update!" + exception.getMessage());
-            }
-        });
-    }
-
     public void notifyPlayerAboutUpdateOnJoin(PlayerJoinEvent event) {
         if(suppressUpdateNotifications) {
             return;
@@ -155,8 +135,7 @@ public class UpdateChecker {
                     prefix
                             + "&#59b300Hey &#73e600" + player.getName()
                             + "&#59b300! Plugin has an update... You are still on v"
-                            + FindItemAddOn.getInstance().getDescription().getVersion()));
-//            player.sendMessage(ColorTranslator.translateColorCodes(prefix + "&#59b300Download here: &#a3a3c2&n" + SPIGOT_DOWNLOAD_LINK));
+                            + FindItemAddOn.getInstance().getPluginMeta().getVersion()));
             player.sendMessage(ColorTranslator.translateColorCodes(prefix + "&#59b300Download here: &#a3a3c2&n" + MODRINTH_DOWNLOAD_LINK));
         }
     }

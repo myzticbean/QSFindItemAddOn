@@ -37,11 +37,6 @@ public interface PlatformBridge {
     void sendMessage(HumanEntity player, String message);
 
     /**
-     * Sends a color-translated action-bar message to a player.
-     */
-    void sendActionBar(Player player, String message);
-
-    /**
      * Teleports a player to the given location using the platform scheduler.
      */
     void teleport(Player player, Location location);

@@ -19,7 +19,6 @@
 package io.myzticbean.finditemaddon.dependencies;
 
 import com.sk89q.worldguard.WorldGuard;
-import com.sk89q.worldguard.bukkit.WorldGuardPlugin;
 import io.myzticbean.finditemaddon.utils.log.Logger;
 import org.bukkit.Bukkit;
 
@@ -38,10 +37,6 @@ public class WGPlugin {
         else {
             isPluginEnabled = false;
         }
-    }
-
-    public static WorldGuardPlugin getWgPluginInstance() {
-        return WorldGuardPlugin.inst();
     }
 
     public static WorldGuard getWgInstance () { return WorldGuard.getInstance(); }

@@ -2,11 +2,10 @@ name: QSFindItemAddOn
 version: ${project.version}
 main: io.myzticbean.finditemaddon.FindItemAddOn
 website: https://modrinth.com/plugin/shop-search
-api-version: 1.20
+api-version: '26.1'
 authors: [ myzticbean ]
 folia-supported: true
 softdepend:
-  - QuickShop
   - QuickShop-Hikari
   - PlayerWarps
   - WorldGuard

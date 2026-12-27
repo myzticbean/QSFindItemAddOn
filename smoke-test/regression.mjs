@@ -190,8 +190,10 @@ export async function regression({ server, test, skip, setup, log }) {
     equal(opened(await seller.search('/finditem TO_SELL diamond')).length, 1, 'other worlds');
   });
   await test('blacklisted-materials', async () => {
-    await setConfig(server, { 'blacklisted-materials': ['DIAMOND'] });
+    const from = server.log.length;
+    await setConfig(server, { 'blacklisted-materials': ['DIAMOND', 'GRASS_PATH'] });
     says(await seller.search('/finditem TO_BUY diamond'), 'This material is not allowed.');
+    assert(server.log.slice(from).includes("Unknown item 'GRASS_PATH' in blacklisted-materials"), 'nothing in the log about an item that does not exist (any more)');
   });
   await test('disable-search-all-shops', async () => {
     await setConfig(server, { 'find-item-command.disable-search-all-shops': true });

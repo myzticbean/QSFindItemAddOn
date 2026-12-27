@@ -16,7 +16,7 @@ class QuickShopProblemTest {
 
     private static String problemWith(String version) {
         Plugin quickShop = mock(Plugin.class);
-        when(quickShop.getDescription()).thenReturn(new PluginDescriptionFile("QuickShop-Hikari", version, "a.Main"));
+        when(quickShop.getPluginMeta()).thenReturn(new PluginDescriptionFile("QuickShop-Hikari", version, "a.Main"));
         return FindItemAddOn.quickShopProblem(quickShop);
     }
 

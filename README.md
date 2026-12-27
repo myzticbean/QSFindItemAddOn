@@ -1,5 +1,5 @@
 # Shop Search AddOn for QuickShop
-### Version: 2.0.9.0-SNAPSHOT
+### Version: 2.0.10.0-snapshot
 
 An unofficial add-on for [QuickShop-Hikari](https://www.spigotmc.org/resources/100125/) that gives your players an in-game `/finditem` command to search every shop on the server at once, instead of walking around hoping to spot the right sign.
 
@@ -130,7 +130,7 @@ When you update the plugin, any new config options are added automatically to yo
 
 - [QuickShop-Hikari](https://www.spigotmc.org/resources/100125/) v6.3.0.0 or higher
 - [Vault](https://www.spigotmc.org/resources/34315/) with a compatible economy plugin
-- Paper 1.20 or higher (Folia is supported too)
+- Paper 26.1 or higher (Folia is supported too)
 - Java 25
 
 **Note:** support for the older QuickShop Reremake fork has been dropped completely. If you're still on Reremake, this plugin won't work for you.

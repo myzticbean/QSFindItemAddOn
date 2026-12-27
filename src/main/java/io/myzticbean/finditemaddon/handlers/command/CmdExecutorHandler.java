@@ -78,8 +78,6 @@ public class CmdExecutorHandler {
             }
 
             if(itemArg.equalsIgnoreCase("*") && !FindItemAddOn.getConfigProvider().FIND_ITEM_CMD_DISABLE_SEARCH_ALL_SHOPS) {
-                // If QS Hikari installed and Shop Cache feature available (>6), then run in async thread (Fix for Issue #12)
-                // UPDATE: No need to run in async thread as it is already running in async thread (Assume everyone has QS-Hikari v6.* installed)
                 FindItemAddOn
                         .getQsApiInstance()
                         .fetchAllItemsFromAllShops(isBuying, player)
@@ -93,8 +91,6 @@ public class CmdExecutorHandler {
                 }
                 if (mat != null && mat.isItem()) {
                     Logger.logDebugInfo("Material found: " + mat);
-                    // If QS Hikari installed and Shop Cache feature available (>6), then run in async thread (Fix for Issue #12)
-                    // UPDATE: No need to run in async thread as it is already running in async thread (Assume everyone has QS-Hikari v6.* installed)
                     FindItemAddOn
                             .getQsApiInstance()
                             .findItemBasedOnTypeFromAllShops(new ItemStack(mat), isBuying, player)
@@ -102,8 +98,6 @@ public class CmdExecutorHandler {
                             .exceptionally(ex -> this.handleShopSearchError(player, ex));
                 } else {
                     Logger.logDebugInfo("Material not found! Performing query based search..");
-                    // If QS Hikari installed and Shop Cache feature available (>6), then run in async thread (Fix for Issue #12)
-                    // UPDATE: No need to run in async thread as it is already running in async thread (Assume everyone has QS-Hikari v6.* installed)
                     FindItemAddOn
                             .getQsApiInstance()
                             .findItemBasedOnDisplayNameFromAllShops(itemArg, isBuying, player)

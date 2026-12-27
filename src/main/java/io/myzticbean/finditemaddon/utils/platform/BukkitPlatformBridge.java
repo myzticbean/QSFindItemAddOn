@@ -21,8 +21,6 @@ package io.myzticbean.finditemaddon.utils.platform;
 import io.myzticbean.finditemaddon.FindItemAddOn;
 import io.myzticbean.finditemaddon.utils.log.Logger;
 import me.kodysimpson.simpapi.colors.ColorTranslator;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import net.md_5.bungee.api.ChatMessageType;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.HumanEntity;
@@ -39,36 +37,10 @@ import java.util.concurrent.ExecutionException;
  */
 public class BukkitPlatformBridge implements PlatformBridge {
 
-    // Detected once at class-load time; true when running on Paper (Adventure API available).
-    private static final boolean HAS_PAPER_ACTION_BAR = detectPaperActionBar();
-
-    private static boolean detectPaperActionBar() {
-        try {
-            Player.class.getMethod("sendActionBar", net.kyori.adventure.text.ComponentLike.class);
-            return true;
-        } catch (NoSuchMethodException _) {
-            return false;
-        }
-    }
-
     @Override
     public void sendMessage(HumanEntity player, String message) {
         FindItemAddOn.getScheduler()
                 .runAtEntity(player, t -> player.sendMessage(ColorTranslator.translateColorCodes(message)));
-    }
-
-    @Override
-    public void sendActionBar(Player player, String message) {
-        if (HAS_PAPER_ACTION_BAR) {
-            // Paper / Adventure path — proper Unicode, gradient, hex support
-            player.sendActionBar(
-                    LegacyComponentSerializer.legacySection()
-                            .deserialize(ColorTranslator.translateColorCodes(message)));
-        } else {
-            // Spigot BungeeCord fallback
-            player.spigot().sendMessage(ChatMessageType.ACTION_BAR,
-                    ColorTranslator.translateColorCodesToTextComponent(message));
-        }
     }
 
     @Override

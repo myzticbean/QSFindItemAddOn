@@ -66,7 +66,7 @@ class UpdateCheckerTest {
     @Test
     void tellsEachAdminOnlyOnce() {
         Plugin plugin = mock(Plugin.class);
-        when(plugin.getDescription()).thenReturn(new PluginDescriptionFile("QSFindItemAddOn", "2.0.9.0", "a.Main"));
+        when(plugin.getPluginMeta()).thenReturn(new PluginDescriptionFile("QSFindItemAddOn", "2.0.9.0", "a.Main"));
         try (MockedStatic<FindItemAddOn> addOn = mockStatic(FindItemAddOn.class)) {
             ConfigProvider config = mock(ConfigProvider.class);
             addOn.when(FindItemAddOn::getConfigProvider).thenReturn(config);
