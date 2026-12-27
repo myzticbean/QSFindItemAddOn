@@ -1,6 +1,6 @@
 // Puts the whole wiki together: node docs/wiki/build.mjs <output folder>
 // The pages here are copied as they are. The sample config and the changelog pages come from the files they describe,
-// so they can't fall behind. modrinth-release.yml runs this after every full release and pushes the result, which means
+// so they can't fall behind. release.yml runs this after every full release and pushes the result, which means
 // that edits made on the GitHub wiki itself are overwritten. Change the pages here instead.
 import assert from 'node:assert';
 import fs from 'node:fs';

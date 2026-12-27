@@ -27,6 +27,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerJoinEvent;
 
+import java.lang.module.ModuleDescriptor.Version;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -74,17 +75,20 @@ public class UpdateChecker {
     }
 
     /**
-     * Determines if a version string represents a SNAPSHOT build.
-     * Expected formats: {@code 2.0.8.0-SNAPSHOT}, {@code 2.0.8.0-SNAPSHOT-<date>} or {@code 2.0.8.0-RELEASE}.
+     * Tells a beta from a full release: {@code 2.1.0.0-snapshot-52} or {@code 2.1.0.0-release}.
+     * Versions up to 2.0.8.3 wrote that part in capitals.
      */
     private static boolean isSnapshotVersion(String version) {
         return version != null && version.toUpperCase().contains("-SNAPSHOT");
     }
 
     /**
-     * Picks the version worth telling an admin about, if there is one: newer than theirs, of the same kind
-     * (release or snapshot), and made for the Minecraft version they run. Otherwise people on
-     * older servers would be sent to a jar that doesn't load there.
+     * Picks the version worth telling an admin about, if there is one: newer than theirs, and made for the
+     * Minecraft version they run. Otherwise people on older servers would be sent to a jar that doesn't load there.
+     * <p>
+     * Whoever tests a beta hears about the finished version and about newer betas. Everybody else only hears
+     * about full releases. "Newer" means published later and with a number that isn't lower: a small
+     * 2.0.11.0 may well come out after the first beta of 2.1.0.0.
      *
      * @param newestFirst      the plugin's versions in the order Modrinth lists them
      * @param current          the version that is running. If Modrinth doesn't know it, there is no telling what is newer, so nothing is said
@@ -92,16 +96,30 @@ public class UpdateChecker {
      */
     static Optional<ProjectDetailsResponse> newerVersion(List<ProjectDetailsResponse> newestFirst, String current, String minecraftVersion) {
         List<ProjectDetailsResponse> newer = newestFirst.stream()
-                .takeWhile(v -> !current.equals(v.getVersionNumber()))
+                .takeWhile(v -> !current.equalsIgnoreCase(v.getVersionNumber()))
                 .toList();
         if (newer.size() == newestFirst.size()) {
             return Optional.empty();
         }
         return newer.stream()
                 .filter(v -> v.getVersionNumber() != null && v.getGameVersions() != null)
-                .filter(v -> isSnapshotVersion(v.getVersionNumber()) == isSnapshotVersion(current))
+                .filter(v -> isSnapshotVersion(current) || !isSnapshotVersion(v.getVersionNumber()))
+                .filter(v -> !isLower(v.getVersionNumber(), current))
                 .filter(v -> v.getGameVersions().contains(minecraftVersion))
                 .findFirst();
+    }
+
+    /** Compares only the numbers, so a beta and the full release it turns into count as equal. */
+    private static boolean isLower(String version, String than) {
+        try {
+            return number(version).compareTo(number(than)) < 0;
+        } catch (IllegalArgumentException _) {
+            return true; // not a version anyone can compare, so better not recommend it
+        }
+    }
+
+    private static Version number(String version) {
+        return Version.parse(version.replaceFirst("(?i)-(snapshot|release).*", ""));
     }
 
     public void notifyPlayerAboutUpdateOnJoin(PlayerJoinEvent event) {

@@ -1,4 +1,4 @@
-# Starts the "Modrinth Release" workflow every Sunday. GitHub has its own timers, they just don't feel
+# Starts the "Release" workflow every Thursday (betas) and every Sunday (full releases). GitHub has its own timers, they just don't feel
 # bound by the time. This one runs on Cloudflare (free plan), so nobody's PC has to be on.
 #
 # Setting it up, from this folder:
@@ -7,7 +7,8 @@
 #   3. npx wrangler secret put GITHUB_TOKEN
 #      Paste a fine-grained GitHub token for this repository only, with "Actions: Read and write" and nothing else.
 #
-# When the token expires, make a new one and repeat step 3. Until then releases wait as drafts, nothing gets lost.
+# Changed something in this folder? Repeat step 2. The token stays where it is.
+# When the token expires, make a new one and repeat step 3. Until then releases wait on their branch, nothing gets lost.
 # Did it run? Look at the workflow's runs on GitHub, or at the Worker's logs on Cloudflare.
 
 name = "qsfinditem-release-timer"
@@ -17,7 +18,8 @@ workers_dev = false # no public address, only the timer can start it
 preview_urls = false
 
 [triggers]
-crons = ["7 15 * * SUN"] # 15:07 UTC. Write SUN, not a number: Sunday is 1 here, but 0 on GitHub
+# 15:07 UTC. Write THU and SUN, not numbers: Sunday is 1 here, but 0 on GitHub. worker.js needs the same lines.
+crons = ["7 15 * * THU", "7 15 * * SUN"]
 
 [observability]
 enabled = true

@@ -70,10 +70,36 @@ class UpdateCheckerTest {
         assertEquals("nothing", newerVersion("2.0.10.0", "26.3"));
     }
 
+    /** A beta gets the finished version or a newer beta. A full release only ever gets a full release. */
     @Test
-    void keepsReleasesAndSnapshotsApart() {
-        assertEquals("2.0.10.0-SNAPSHOT-41", newerVersion("2.0.9.0-SNAPSHOT-40", "26.3"));
-        assertEquals("nothing", newerVersion("2.0.10.0-SNAPSHOT-41", "26.3"));
+    void betasAlsoHearAboutTheFullRelease() {
+        List<String> all = List.of("2.1.0.0", "2.1.0.0-snapshot-52", "2.0.11.0", "2.1.0.0-snapshot-50", "2.0.10.0");
+        assertOffers(all, "2.1.0.0", "2.1.0.0-snapshot-50", "2.1.0.0-snapshot-52", "2.0.10.0");
+        assertOffers(all, "nothing", "2.1.0.0");
+
+        List<String> beforeTheRelease = all.subList(1, all.size());
+        assertOffers(beforeTheRelease, "2.1.0.0-snapshot-52", "2.1.0.0-snapshot-50");
+        assertOffers(beforeTheRelease, "nothing", "2.1.0.0-snapshot-52");
+        assertOffers(beforeTheRelease, "2.0.11.0", "2.0.10.0");
+
+        List<String> beforeTheSecondBeta = all.subList(2, all.size());
+        assertOffers(beforeTheSecondBeta, "nothing", "2.1.0.0-snapshot-50"); // 2.0.11.0 came out later, but it is older
+    }
+
+    @Test
+    void capitalsInTheVersionDontMatter() {
+        List<String> mixed = List.of("2.1.0.0-release", "2.1.0.0-SNAPSHOT-52", "2.1.0.0-snapshot-50", "2.0.10.0-RELEASE");
+        assertOffers(mixed, "2.1.0.0-release", "2.1.0.0-SNAPSHOT-50", "2.1.0.0-snapshot-52", "2.0.10.0-release", "2.0.10.0-RELEASE");
+        assertOffers(mixed.subList(1, mixed.size()), "2.1.0.0-SNAPSHOT-52", "2.1.0.0-snapshot-50");
+        assertOffers(mixed.subList(1, mixed.size()), "nothing", "2.0.10.0-release");
+    }
+
+    private static void assertOffers(List<String> newestFirst, String expected, String... running) {
+        List<ProjectDetailsResponse> onModrinth = newestFirst.stream().map(number -> version(number, "26.3")).toList();
+        for (String current : running) {
+            assertEquals(expected, UpdateChecker.newerVersion(onModrinth, current, "26.3")
+                    .map(ProjectDetailsResponse::getVersionNumber).orElse("nothing"), current + " with " + newestFirst);
+        }
     }
 
     @Test

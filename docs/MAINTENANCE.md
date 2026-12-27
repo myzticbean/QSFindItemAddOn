@@ -1,6 +1,6 @@
-# Dependency maintenance runbook
+# Maintenance runbook
 
-How to do a dependency-maintenance pass on QSFindItemAddOn. Last run: 2026-12-22 (2.0.8.3-SNAPSHOT). Update the table's "current" column every time you do a pass.
+How to do a dependency-maintenance pass on QSFindItemAddOn, and how releases go out (section 4). Last pass: 2026-12-22 (2.0.8.3). Update the table's "current" column every time you do a pass.
 
 ## 1. Check for new versions
 
@@ -62,7 +62,7 @@ GriefPrevention was removed in this pass because nothing in `src/` imported it. 
 5. **Build and test:** `C:\Data\apache-maven-3.9.15\bin\mvn.cmd clean package -Dmaven.compiler.showDeprecation=true`
    - Fix compile errors and test failures.
    - Diff the deprecation warnings against the previous pom (`git show HEAD:pom.xml > pom.base.xml`, build with `-f pom.base.xml`, compare, then delete `pom.base.xml`) so you only chase *new* ones.
-   - `ls target/*.jar` should show one `QSFindItemAddOn-<ver>.jar` and one `original-...jar`.
+   - `ls target/*.jar` should show one `QSFindItemAddOn-dev-snapshot.jar` and one `original-...jar`.
 6. **Check `plugin.yml`.** `api-version` stays the minimum MC version supported. `softdepend` has to match the integrations in `dependencies/`.
 7. **Smoke-test on a real server.** Do both Paper and Folia if a release targets Folia. Use the latest QS-Hikari, plus EssentialsX, WorldGuard, PlayerWarps, Residence and BentoBox where you can.
    - **Automated:** after the build, run `npm ci` once in `smoke-test/`, then `node run.mjs --accept-eula all` (Paper smoke and regression) and `node run.mjs --accept-eula --folia smoke`. Both must exit with 0. They cover the list below except PlayerWarps, which needs your own jar (see `smoke-test/README.md`). Check by hand only what they skip.
@@ -73,19 +73,55 @@ GriefPrevention was removed in this pass because nothing in `src/` imported it. 
    - `/qs finditem TO_BUY diamond` (the QS subcommand).
    - `/fiadmin reload`. Then restart and confirm `shops.json` persisted.
    - Create and delete a shop at runtime, then search again (cache sync).
-8. **Update `CHANGELOG.md`** with a new or extended top `## ` section. Its text becomes the GitHub and Modrinth release notes verbatim.
-9. **Update this file's "current" column** and the "Last run" date.
-10. **Commit, then release.** Both kinds run the `publish-release` workflow, which tags the commit it ran on.
-    - **Beta:** run it from the `snapshot/**` branch with `release_type: snapshot`.
-    - **Full release:** change the `pom.xml` version to `-RELEASE` on the `snapshot/**` branch, merge that branch into `master` with a pull request, then run it from `master` with `release_type: release`. `master` only ever holds full releases.
+8. **Update `CHANGELOG.md`.** If the version in the top heading is already out, add a new `## Release` section above it.
+9. **Update this file's "current" column** and the "Last pass" date.
+10. **Commit and open a pull request** into `snapshot/v2`.
 
-    Then approve the `MODRINTH` step. From here `modrinth-release.yml` takes over:
-    - A **full release** waits as a draft on GitHub. On Sunday at 15:07 UTC the oldest one waiting is tested on the newest Paper and QuickShop and goes out. If a test fails, nothing is published, it stays in line, and GitHub emails you.
-    - Can't wait for Sunday, for example with a fix for something broken? Write `now` in the approval comment.
-    - A **beta** goes out as soon as you approve it.
-    - After a full release the wiki is rebuilt from `docs/wiki/`, `CHANGELOG.md` and `sample-config.yml`. Edits made on the GitHub wiki itself are overwritten, so change the pages here.
-    - To see what is next without publishing anything: Actions > Modrinth Release > Run workflow, with `dry_run` ticked.
-    - The Sunday start comes from a small Cloudflare Worker in `.github/release-timer/`. Nothing started? Most likely its GitHub token has expired: `wrangler.toml` there explains how to replace it, and Cloudflare's logs show the exact error. Meanwhile, run Modrinth Release by hand and leave the tag empty.
-    - Changed your mind? Delete the draft on GitHub, and its tag too if you want to use the same version number again.
+## 4. Releases
 
-    Check that the GitHub release and Modrinth version both show up with the right version string.
+**Merging is the approval, a timer does the rest.** Nobody types a version number into a workflow, and there is nothing to click.
+
+| When | What goes out |
+|---|---|
+| Thursday 15:07 UTC | a beta like `2.1.0.0-snapshot-38`, if `snapshot/v2` has new commits and holds a big version (`X.Y.0.0`) |
+| Sunday 15:07 UTC | the full release, like `2.1.0.0-release`, if `master` holds a version that isn't out yet. Otherwise the same beta check as on Thursday |
+
+Nothing new means nothing goes out, and the run ends green and says why.
+
+### What you do
+- **Starting a version:** write its heading on top of `CHANGELOG.md`, `## Release 2.1.0.0`. That is the only place with a version number, `pom.xml` stays at `dev-snapshot`. The text below the heading becomes the release notes word for word.
+- **Beta:** merge into `snapshot/v2`. That's all.
+- **Full release:** merge `snapshot/v2` into `master` before Sunday. One version at a time: the next one can go in once this one is out.
+- **Sooner than Sunday:** Actions > Release > Run workflow, with `what` on `release` or `beta`. Tick `dry_run` to only see what would go out.
+- **An urgent fix while `snapshot/v2` holds a big version:** cut a branch `snapshot/<version>` from `master`, merge it into `master` with a pull request, then run the workflow by hand with `release`.
+- **Change workflow files only in small releases.** GitHub doesn't let a workflow tag a commit whose workflow files differ from `master`'s, so a beta stops with an error until both branches have the same ones.
+
+### What happens then
+`.github/workflows/release.yml` is the only place that publishes:
+1. `.github/version.mjs` picks the version from `CHANGELOG.md` and the tags. Betas are numbered onwards from the highest beta tag.
+2. The jar is built with that version. If the `plugin.yml` inside says something else, the run stops: the update message in game compares exactly this number with Modrinth's.
+3. `run.mjs all` plays through that same jar on the newest Paper and QuickShop. If a test fails, nothing goes out, GitHub emails you, and the next start tries again.
+4. It goes to Modrinth (project `asp13ugE`, token in the environment `MODRINTH-AUTO`), for the Minecraft versions in `.github/minecraft-versions.txt`. Add one there only after `node run.mjs --accept-eula --mc=<version> smoke` passes.
+5. The GitHub release and its tag come last. The tag means "this one is out", so a run that stopped halfway can simply be started again. What is already on Modrinth isn't uploaded twice.
+6. After a full release the wiki is rebuilt from `docs/wiki/`, `CHANGELOG.md` and `sample-config.yml`. Edits made on the GitHub wiki itself are overwritten, so change the pages here.
+
+### The check on pull requests
+"Version" in `maven.yml` runs on pull requests into `snapshot/v2` and `master`, and its message says what to do. It fails if
+- the plugin changed (`src/main` or `pom.xml`), but the top heading of `CHANGELOG.md` is already released or lower than the last release,
+- someone wrote a version into `pom.xml`,
+- `master` still holds another version that waits for Sunday. It would never go out.
+
+Its rules and the picking are tested with `node --test .github/version.test.mjs`.
+
+### The timer
+A small Cloudflare Worker in `.github/release-timer/` starts the workflow, because GitHub's own timer can be hours late or skip a run.
+- **After a change in that folder has reached `master`,** run `npx wrangler deploy` there. Until then Cloudflare keeps running the old one.
+- **Nothing started?** Most likely its GitHub token has expired. `wrangler.toml` explains how to replace it, and Cloudflare's logs show the exact error. Meanwhile, run the workflow by hand with `sunday`.
+
+### Once, for 2.0.10.0
+The release process above replaces the one with drafts and approvals (`publish-release.yml` and `modrinth-release.yml`).
+1. Before merging 2.0.10.0 into `master`, no draft release may be waiting on GitHub any more: nothing would publish it.
+2. **On the day 2.0.10.0 is merged into `master`,** run `npx wrangler deploy` in `.github/release-timer/`. Until then Cloudflare calls a workflow that no longer exists, and nothing goes out on Sunday. The token stays stored.
+3. Run Release by hand with `sunday` and `dry_run`: it should show `2.0.10.0-release`.
+4. After "Version" has run once, make it a required check in the rules for `master` and `snapshot/v2`.
+5. The environment `MODRINTH` isn't used any more and can be deleted. `MODRINTH-AUTO` stays.
