@@ -25,14 +25,14 @@ Bukkit/Paper plugin that adds a `/finditem` command for searching items across a
 ### Entry point
 `io.myzticbean.finditemaddon.FindItemAddOn` (extends `JavaPlugin`) orchestrates the lifecycle:
 1. `onLoad` — initializes `FoliaLib` (all scheduling must go through `FindItemAddOn.getScheduler()`, never `Bukkit.getScheduler()` directly, or Folia will crash).
-2. `onEnable` — registers Bukkit listeners, loads config (`ConfigSetup` + `ConfigProvider`), registers commands via SimpAPI's `CommandManager`, then defers the rest to `runPluginStartupTasks()` on the next tick so dependencies have finished enabling.
+2. `onEnable` — registers Bukkit listeners, loads config (`ConfigSetup` + `ConfigProvider`), registers the commands, then defers the rest to `runPluginStartupTasks()` on the next tick so dependencies have finished enabling.
 3. `runPluginStartupTasks` — hard-requires QuickShop-Hikari, instantiates the `QSApi` impl, loads `shops.json`, sets up optional integrations, registers the 15-min async task, bStats, and the update checker.
 
 ### QuickShop abstraction
 `quickshop/QSApi.java` is a generic interface (`QSApi<QS_INSTANCE, SHOP>`) over the shop plugin, implemented by `QSHikariAPIHandler`. All shop queries (search-to-buy, search-to-sell, material filters, stock checks, enchantment/potion metadata) go through this interface. When touching shop logic, add methods on `QSApi` and implement in `QSHikariAPIHandler` — do **not** call QuickShop APIs from command/GUI code directly.
 
 ### Commands
-Built on `me.kodysimpson.simpapi.command.CommandManager` (SimpAPI). Subcommand classes in `commands/simpapi/` (`BuySubCmd`, `SellSubCmd`, `HideShopSubCmd`, `RevealShopSubCmd`, `ReloadSubCmd`, `DebugSubCmd`) are registered by reflection via `CommandManager.createCoreCommand`. The `hide`/`reveal` subcommands are conditionally included based on `FIND_ITEM_CMD_REMOVE_HIDE_REVEAL_SUBCMDS`. There is also a `commands/quickshop/` package that registers a subcommand directly under `/qs` via `QSApi.registerSubCommand()`.
+`commands/FindItemCommand` is both `/finditem` (`player(...)`) and `/finditemadmin` (`admin(...)`), on Paper's `BasicCommand`. It is registered with `registerCommand` in `onEnable`. Every subcommand is one `SubCommand` record: name, help text, the permission that makes it show up in help and autocomplete, the action, and what autocomplete offers after it. They are put together again on every use, so a reload is enough after a changed name or blacklist; only the aliases need a restart. The actions call `handlers/command/CmdExecutorHandler`, which does the work and checks permissions itself. `/qs finditem` (`commands/quickshop/`, registered via `QSApi.registerSubCommand()`) runs the same `FindItemCommand`.
 
 ### GUI
 `handlers/gui/Menu.java` + `PaginatedMenu.java` are the inventory-based GUI base classes; concrete menus live in `handlers/gui/menus/`. Per-player state is stored in a `PlayerMenuUtility` retrieved via `FindItemAddOn.getPlayerMenuUtility(Player)` — this is the channel for passing search results between the command handler, menus, and click handlers. `MenuListener` dispatches `InventoryClickEvent` to the active menu.

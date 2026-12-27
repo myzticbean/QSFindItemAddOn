@@ -126,7 +126,36 @@ export async function regression({ server, test, skip, setup, log }) {
   });
   await test('search: /qs finditem, including bad usage', async () => {
     equal(places(await seller.search('/qs finditem TO_SELL diamond')), [loc(BUYS)], 'TO_SELL');
-    says(await seller.search('/qs finditem diamond'), 'Incorrect usage!');
+    says(await seller.search('/qs finditem diamond'), msg('find-item-command.incorrect-usage-message'));
+  });
+  await test('commands: help lists what the player may use, from /qs finditem and the console too', async () => {
+    for (const c of ['/finditem', '/qs finditem']) {
+      const n = seller.chat.length;
+      await seller.say(c, 'Command aliases:');
+      for (const line of ['/finditem TO_BUY {item type | item name}', '/finditem TO_SELL', '/finditem hideshop', '/finditem revealshop']) await heard(seller, n, line);
+    }
+    says(await rcon('finditemadmin'), '/finditemadmin debug-mode {enable | disable}');
+  });
+  await test('commands: autocomplete offers names, items and nothing that is not an item', async () => {
+    equal((await seller.complete('/finditem ')).sort(), ['TO_BUY', 'TO_SELL', 'hideshop', 'revealshop'], 'names');
+    for (const c of ['/finditem', '/qs finditem']) assert((await seller.complete(`${c} TO_BUY diamon`)).includes('DIAMOND'), `${c} doesn't offer DIAMOND`);
+    equal(await seller.complete('/finditem TO_SELL legacy_'), [], 'legacy items');
+    equal(await seller.complete('/finditem TO_BUY wall_torc'), [], 'a block without an item');
+    equal(await seller.complete('/fiadmin debug-mode e'), ['enable'], 'debug-mode');
+  });
+  await test('commands: a player sees neither the admin command nor the prefixed ones', async () => {
+    const ours = p => p.commands.filter(c => /finditem|fiadmin/.test(c)).sort();
+    equal(ours(buyer), ['finditem'], 'Buyer');
+    assert(ours(seller).includes('finditemadmin'), `an OP doesn't see finditemadmin, only ${ours(seller)}`);
+  });
+  await test('commands: subcommand names and blacklisted items follow a reload', async () => {
+    try {
+      await setConfig(server, { 'find-item-command.to-buy-autocomplete': 'KAUFEN', 'blacklisted-materials': [...get(defaults, 'blacklisted-materials'), 'DIAMOND'] });
+      assert(!(await seller.complete('/finditem KAUFEN diamon')).includes('DIAMOND'), 'DIAMOND is still offered');
+      await setConfig(server, { 'find-item-command.to-buy-autocomplete': 'KAUFEN' });
+      equal(places(await seller.search('/finditem KAUFEN diamond')), [CHEAP, DEAR, FAR].map(loc), 'shops');
+      says(await seller.search('/finditem TO_BUY diamond'), msg('find-item-command.incorrect-usage-message'));
+    } finally { await setConfig(server); }
   });
   await test('search: a non-OP player finds shops too', async () => equal(places(await buyer.search('/finditem TO_SELL diamond')), [loc(BUYS)], 'shops'));
 
@@ -271,9 +300,9 @@ export async function regression({ server, test, skip, setup, log }) {
   });
   await test('permissions: finditemadmin reload and debug-mode', async () => {
     await perm('finditem.reload', false); await perm('finditem.admin', false);
-    await buyer.say('/finditemadmin reload', /permission/i);
-    await buyer.say('/finditemadmin debug-mode enable', /permission/i);
+    for (const c of ['reload', 'debug-mode enable']) await buyer.say(`/finditemadmin ${c}`, /unknown/i);   // for them it doesn't exist
     await perm('finditem.reload', true); await buyer.say('/fiadmin reload', 'Config reloaded!');
+    await buyer.say('/fiadmin debug-mode enable', /permission/i);
     await perm('finditem.admin', true); await buyer.say('/fiadmin debug-mode enable', 'enabled successfully');
     await buyer.say('/fiadmin debug-mode disable', 'disabled successfully');
     await perm('finditem.reload'); await perm('finditem.admin');

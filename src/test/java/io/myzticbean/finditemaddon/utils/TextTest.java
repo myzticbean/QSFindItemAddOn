@@ -77,4 +77,10 @@ class TextTest {
         assertEquals(TextDecoration.State.FALSE, Text.item("&6Price").decoration(TextDecoration.ITALIC));
         assertEquals(text("Price", null, TextDecoration.ITALIC), Text.item("&oPrice").compact());
     }
+
+    @Test
+    void legacyForTheGui() {
+        assertEquals("§6§lClick §rFish & Chips", Text.legacy("&6&LClick &rFish & Chips"));
+        assertEquals("§x§f§f§9§9§3§3Hi $5", Text.legacy("&#FF9933Hi $5"));
+    }
 }

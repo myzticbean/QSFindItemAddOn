@@ -47,4 +47,11 @@ public class Text {
     public static Component item(String text) {
         return of(text).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
     }
+
+    /** For the GUI, which still speaks § codes. Goes away once it uses components as well. */
+    public static String legacy(String text) {
+        return CODE.matcher(text).replaceAll(code -> code.group(1).startsWith("#")
+                ? "§x" + code.group(1).substring(1).replaceAll(".", "§$0").toLowerCase(Locale.ROOT)
+                : "§" + code.group(1).toLowerCase(Locale.ROOT));
+    }
 }

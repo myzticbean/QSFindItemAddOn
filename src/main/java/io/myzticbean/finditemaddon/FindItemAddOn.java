@@ -19,12 +19,7 @@ package io.myzticbean.finditemaddon;
 
 import com.tcoded.folialib.FoliaLib;
 import com.tcoded.folialib.impl.PlatformScheduler;
-import io.myzticbean.finditemaddon.commands.simpapi.BuySubCmd;
-import io.myzticbean.finditemaddon.commands.simpapi.DebugSubCmd;
-import io.myzticbean.finditemaddon.commands.simpapi.HideShopSubCmd;
-import io.myzticbean.finditemaddon.commands.simpapi.ReloadSubCmd;
-import io.myzticbean.finditemaddon.commands.simpapi.RevealShopSubCmd;
-import io.myzticbean.finditemaddon.commands.simpapi.SellSubCmd;
+import io.myzticbean.finditemaddon.commands.FindItemCommand;
 import io.myzticbean.finditemaddon.config.ConfigProvider;
 import io.myzticbean.finditemaddon.config.ConfigSetup;
 import io.myzticbean.finditemaddon.dependencies.BentoBoxPlugin;
@@ -32,13 +27,12 @@ import io.myzticbean.finditemaddon.dependencies.EssentialsXPlugin;
 import io.myzticbean.finditemaddon.dependencies.PlayerWarpsPlugin;
 import io.myzticbean.finditemaddon.dependencies.ResidencePlugin;
 import io.myzticbean.finditemaddon.dependencies.WGPlugin;
+import io.myzticbean.finditemaddon.handlers.command.CmdExecutorHandler;
 import io.myzticbean.finditemaddon.handlers.gui.PlayerMenuUtility;
 import io.myzticbean.finditemaddon.listeners.*;
-import io.myzticbean.finditemaddon.models.enums.PlayerPermsEnum;
 import io.myzticbean.finditemaddon.quickshop.QSApi;
 import io.myzticbean.finditemaddon.quickshop.impl.QSHikariAPIHandler;
 import io.myzticbean.finditemaddon.scheduledtasks.Task15MinInterval;
-import io.myzticbean.finditemaddon.utils.Text;
 import io.myzticbean.finditemaddon.utils.UpdateChecker;
 import io.myzticbean.finditemaddon.utils.async.VirtualThreadScheduler;
 import io.myzticbean.finditemaddon.utils.json.ShopSearchActivityStorageUtil;
@@ -46,9 +40,6 @@ import io.myzticbean.finditemaddon.utils.log.Logger;
 import io.myzticbean.finditemaddon.utils.platform.BukkitPlatformBridge;
 import io.myzticbean.finditemaddon.utils.platform.PlatformBridge;
 import lombok.Getter;
-import me.kodysimpson.simpapi.command.CommandManager;
-import me.kodysimpson.simpapi.command.SubCommand;
-import org.apache.commons.lang3.StringUtils;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -57,7 +48,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.module.ModuleDescriptor.Version;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 
@@ -234,8 +224,12 @@ public final class FindItemAddOn extends JavaPlugin {
 
     private void initCommands() {
         Logger.logInfo("Registering commands");
-        initFindItemCmd();
-        initFindItemAdminCmd();
+        CmdExecutorHandler executor = new CmdExecutorHandler();
+        registerCommand("finditem", "Search for items from all shops using an interactive GUI",
+                FindItemCommand.aliases(configProvider.FIND_ITEM_COMMAND_ALIAS), FindItemCommand.player(executor));
+        Logger.logInfo("Registered /finditem command");
+        registerCommand("finditemadmin", "Admin command for Shop Search addon", List.of("fiadmin"), FindItemCommand.admin(executor));
+        Logger.logInfo("Registered /finditemadmin command");
     }
 
     private void initBukkitEventListeners() {
@@ -271,90 +265,6 @@ public final class FindItemAddOn extends JavaPlugin {
 
     public static String getModrinthProjectSlug() {
         return MODRINTH_PROJECT_SLUG;
-    }
-
-    private void initFindItemCmd() {
-        List<String> aliases;
-        if(FindItemAddOn.getConfigProvider().FIND_ITEM_COMMAND_ALIAS == null
-                || FindItemAddOn.getConfigProvider().FIND_ITEM_COMMAND_ALIAS.isEmpty()) {
-            aliases = Arrays.asList("shopsearch", "searchshop", "searchitem");
-        }
-        else {
-            aliases = FindItemAddOn.getConfigProvider().FIND_ITEM_COMMAND_ALIAS;
-        }
-
-        Class<? extends SubCommand>[] subCommands;
-        if(FindItemAddOn.getConfigProvider().FIND_ITEM_CMD_REMOVE_HIDE_REVEAL_SUBCMDS) {
-            subCommands = new Class[] {
-                    SellSubCmd.class, BuySubCmd.class
-            };
-        } else {
-            subCommands = new Class[] {
-                    SellSubCmd.class, BuySubCmd.class, HideShopSubCmd.class, RevealShopSubCmd.class
-            };
-        }
-        // Register the subcommands under a core command
-        try {
-            CommandManager.createCoreCommand(
-                    this,
-                    "finditem",
-                    "Search for items from all shops using an interactive GUI",
-                    "/finditem",
-                    (commandSender, subCommandList) -> {
-                        commandSender.sendMessage(Text.of(""));
-                        commandSender.sendMessage(Text.of("&7------------------------"));
-                        commandSender.sendMessage(Text.of("&6&lShop Search Commands"));
-                        commandSender.sendMessage(Text.of("&7------------------------"));
-                        for (SubCommand subCommand : subCommandList) {
-                            commandSender.sendMessage(Text.of("&#ff9933" + subCommand.getSyntax() + " &#a3a3c2" + subCommand.getDescription()));
-                        }
-                        commandSender.sendMessage(Text.of(""));
-                        commandSender.sendMessage(Text.of("&#b3b300Command aliases:"));
-                        aliases.forEach(alias -> commandSender.sendMessage(Text.of("&8&l» &#2db300/" + alias)));
-                        commandSender.sendMessage(Text.of(""));
-                    },
-                    aliases,
-                    subCommands);
-            Logger.logInfo("Registered /finditem command");
-        } catch (NoSuchFieldException | IllegalAccessException e) {
-            Logger.logError(e);
-        }
-    }
-
-    private void initFindItemAdminCmd() {
-        List<String> alias = List.of("fiadmin");
-        try {
-            CommandManager.createCoreCommand(
-                    this,
-                    "finditemadmin",
-                    "Admin command for Shop Search addon",
-                    "/finditemadmin",
-                    (commandSender, subCommandList) -> {
-                        if (
-                                (commandSender.isOp())
-                                        || (!commandSender.isOp() && (commandSender.hasPermission(PlayerPermsEnum.FINDITEM_ADMIN.value())
-                                        || commandSender.hasPermission(PlayerPermsEnum.FINDITEM_RELOAD.value())))
-                        ) {
-                            commandSender.sendMessage(Text.of(""));
-                            commandSender.sendMessage(Text.of("&7-----------------------------"));
-                            commandSender.sendMessage(Text.of("&6&lShop Search Admin Commands"));
-                            commandSender.sendMessage(Text.of("&7-----------------------------"));
-
-                            for (SubCommand subCommand : subCommandList) {
-                                commandSender.sendMessage(Text.of("&#ff1a1a" + subCommand.getSyntax() + " &#a3a3c2" + subCommand.getDescription()));
-                            }
-                            commandSender.sendMessage(Text.of(""));
-                            commandSender.sendMessage(Text.of("&#b3b300Command alias:"));
-                            alias.forEach(alias_i -> commandSender.sendMessage(Text.of("&8&l» &#2db300/" + alias_i)));
-                            commandSender.sendMessage(Text.of(""));
-                        }
-                    },
-                    alias,
-                    ReloadSubCmd.class, DebugSubCmd.class);
-            Logger.logInfo("Registered /finditemadmin command");
-        } catch (NoSuchFieldException | IllegalAccessException e) {
-            Logger.logError(e);
-        }
     }
 
     public static QSApi<?, ?> getQsApiInstance() {

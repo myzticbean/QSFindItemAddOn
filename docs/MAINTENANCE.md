@@ -22,7 +22,6 @@ for d in org.bstats:bstats-bukkit com.fasterxml.jackson:jackson-bom org.projectl
   org.junit.jupiter:junit-jupiter org.mockito:mockito-core com.google.code.gson:gson \
   org.jetbrains:annotations org.apache.commons:commons-lang3 org.jspecify:jspecify \
   org.apache.maven.plugins:maven-{compiler,dependency,surefire,shade,jar,resources}-plugin; do v $C $d "$NOPRE"; done
-curl -s https://jitpack.io/api/builds/com.github.KodySimpson/SimpAPI/latest | grep '"version"'
 curl -s https://api.github.com/repos/Zrips/Residence/releases?per_page=3 | grep tag_name
 ```
 
@@ -43,17 +42,16 @@ All versions are in `pom.xml`, either as a `<properties>` entry (named below) or
 | BentoBox | `bentobox.version` | 3.26.0 | https://modrinth.com/plugin/bentobox/versions, https://repo.codemc.io/repository/bentoboxworld/world/bentobox/bentobox/maven-metadata.xml | https://github.com/BentoBoxWorld/BentoBox/releases | `dependencies/BentoBoxPlugin` | Ignore `-SNAPSHOT`. |
 | FoliaLib | inline | 0.5.2 | https://github.com/TechnicallyCoded/FoliaLib/releases, https://repo.tcoded.com/releases | GitHub releases | `FindItemAddOn` (scheduler), indirectly everything scheduled | It's shaded and relocated to `io.myzticbean.finditemaddon.shaded.folialib`. A bump can rename scheduler methods. |
 | bStats | inline `bstats-bukkit` | 3.2.1 | Maven Central | https://github.com/Bastian/bstats-metrics/releases | `FindItemAddOn` | It's shaded and relocated to `...shaded.metrics`. |
-| SimpAPI | inline `com.github.KodySimpson:SimpAPI` | 4.6.1 | https://jitpack.io/#KodySimpson/SimpAPI | upstream repo (moved; follow the JitPack link) | `commands/simpapi/*`, menus, `ColorTranslator` users | It's shaded but not relocated. It hasn't changed in years. |
 | Jackson (2.x) | `jackson.version` (BOM) | 2.23.1 | Maven Central `com.fasterxml.jackson:jackson-bom` | https://github.com/FasterXML/jackson/wiki/Jackson-Releases | `utils/api/modrinth/*` | **Stay on 2.x.** Jackson 3 (`tools.jackson`) renames packages and is a migration, not a bump. |
 | Gson | inline | 2.15.0 | Maven Central | https://github.com/google/gson/releases | `utils/json/*StorageUtil`, `PaginatedMenu` | It's shaded unrelocated, and Paper also ships Gson. |
-| commons-lang3 | inline | 3.22.0 | Maven Central | https://commons.apache.org/proper/commons-lang/changes.html | many (`StringUtils`) | `StringUtils.containsIgnoreCase` has been deprecated since 3.18 (switch to `Strings.CI.contains`). It's shaded unrelocated. |
+| commons-lang3 | inline | 3.22.0 | Maven Central | https://commons.apache.org/proper/commons-lang/changes.html | many (`StringUtils`) | It's shaded unrelocated. |
 | Lombok | inline **twice**: the dependency and `annotationProcessorPaths` | 1.18.48 | Maven Central | https://projectlombok.org/changelog | everywhere | Keep both entries in sync. New Java versions need a new Lombok. |
 | JUnit Jupiter | inline | 6.1.3 | Maven Central | https://docs.junit.org/current/release-notes/ | `src/test` | Skip `-M`/`-RC`. |
 | Mockito | inline | 5.25.0 | Maven Central | https://github.com/mockito/mockito/releases | `src/test` | It's loaded as a `-javaagent` via `maven-dependency-plugin:properties`. Tests that mock QS types need `FakeBukkit.install()`. |
 | jetbrains annotations, jspecify, easysql-api | inline | 26.1.0 / 1.0.1 / 0.4.7 | Maven Central | n/a | annotations only | Low risk. |
 | Maven plugins (compiler, dependency, surefire, shade, jar, resources) | inline `<plugin>` | 3.16.0 / 3.11.0 / 3.6.1 / 3.6.2 / 3.5.1 / 3.5.0 | Maven Central `org.apache.maven.plugins` | https://maven.apache.org/plugins/ | build | Skip `4.0.0-beta-*` (needs Maven 4). After a bump, check that `target/` holds exactly one `QSFindItemAddOn-*.jar`, because the release workflow globs `target/QSFindItemAddOn-*.jar`. Keep the jar plugin's `<outputDirectory>` lines **commented**. |
 
-GriefPrevention was removed in this pass because nothing in `src/` imported it. If you add a GriefPrevention integration later, use `com.github.GriefPrevention:GriefPrevention` from JitPack (https://github.com/GriefPrevention/GriefPrevention/releases) and add it to `plugin.yml` `softdepend`.
+GriefPrevention was removed in this pass because nothing in `src/` imported it. If you add a GriefPrevention integration later, use `com.github.GriefPrevention:GriefPrevention` from JitPack (https://github.com/GriefPrevention/GriefPrevention/releases; its repository isn't in `pom.xml` any more) and add it to `plugin.yml` `softdepend`.
 
 ## 3. Checklist
 

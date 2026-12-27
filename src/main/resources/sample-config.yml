@@ -34,11 +34,11 @@ find-item-command:
   # The two words players type after /finditem. They describe what the PLAYER wants to do:
   # TO_BUY finds shops that sell the item, TO_SELL finds shops that buy it.
   # Rename them here if other words are clearer for your players.
-  # No spaces allowed. NEEDS A SERVER RESTART IF CHANGED
+  # No spaces allowed.
   to-buy-autocomplete: "TO_BUY"
   to-sell-autocomplete: "TO_SELL"
   # The words for hiding a shop from searches and showing it again.
-  # No spaces allowed. NEEDS A SERVER RESTART IF CHANGED
+  # No spaces allowed.
   hideshop-autocomplete: "hideshop"
   revealshop-autocomplete: "revealshop"
   # Messages shown when running /finditem hideshop and /finditem revealshop

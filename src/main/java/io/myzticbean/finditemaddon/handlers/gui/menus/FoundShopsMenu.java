@@ -35,12 +35,12 @@ import io.myzticbean.finditemaddon.utils.PlayerUtil;
 import io.myzticbean.finditemaddon.utils.async.VirtualThreadScheduler;
 import io.myzticbean.finditemaddon.utils.json.ShopSearchActivityStorageUtil;
 import io.myzticbean.finditemaddon.utils.LocationUtils;
+import io.myzticbean.finditemaddon.utils.Text;
 import io.myzticbean.finditemaddon.utils.log.Logger;
 import io.myzticbean.finditemaddon.utils.warp.EssentialWarpsUtil;
 import io.myzticbean.finditemaddon.utils.warp.PlayerWarpsUtil;
 import io.myzticbean.finditemaddon.utils.warp.ResidenceUtils;
 import io.myzticbean.finditemaddon.utils.warp.WGRegionUtils;
-import me.kodysimpson.simpapi.colors.ColorTranslator;
 import org.apache.commons.lang3.StringUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -82,9 +82,9 @@ public class FoundShopsMenu extends PaginatedMenu {
     @Override
     public String getMenuName() {
         if (!StringUtils.isEmpty(configProvider.SHOP_SEARCH_GUI_TITLE)) {
-            return ColorTranslator.translateColorCodes(configProvider.SHOP_SEARCH_GUI_TITLE);
+            return Text.legacy(configProvider.SHOP_SEARCH_GUI_TITLE);
         } else {
-            return ColorTranslator.translateColorCodes("&l» &rShops");
+            return Text.legacy("&l» &rShops");
         }
     }
 
@@ -489,7 +489,7 @@ public class FoundShopsMenu extends PaginatedMenu {
         ItemMeta shopItemMeta = foundShop.getItem().getItemMeta();
         if (shopItemMeta != null && shopItemMeta.hasLore()) {
             for (String line : shopItemMeta.getLore()) {
-                lore.add(ColorTranslator.translateColorCodes(line));
+                lore.add(Text.legacy(line));
             }
         }
 
@@ -497,17 +497,17 @@ public class FoundShopsMenu extends PaginatedMenu {
         for (String loreLine : configProvider.SHOP_GUI_ITEM_LORE) {
             if (loreLine.contains(ShopLorePlaceholdersEnum.NEAREST_WARP.value())) {
                 String nearestWarpInfo = getNearestWarpInfo(foundShop);
-                lore.add(ColorTranslator.translateColorCodes(
+                lore.add(Text.legacy(
                         loreLine.replace(ShopLorePlaceholdersEnum.NEAREST_WARP.value(), nearestWarpInfo)));
             } else {
-                lore.add(ColorTranslator.translateColorCodes(replaceLorePlaceholders(loreLine, foundShop)));
+                lore.add(Text.legacy(replaceLorePlaceholders(loreLine, foundShop)));
             }
         }
 
         // Add teleport info if applicable
         if (configProvider.TP_PLAYER_DIRECTLY_TO_SHOP
                 && playerMenuUtility.getOwner().hasPermission(PlayerPermsEnum.FINDITEM_SHOPTP.value())) {
-            lore.add(ColorTranslator.translateColorCodes(configProvider.CLICK_TO_TELEPORT_MSG));
+            lore.add(Text.legacy(configProvider.CLICK_TO_TELEPORT_MSG));
         }
     }
 
