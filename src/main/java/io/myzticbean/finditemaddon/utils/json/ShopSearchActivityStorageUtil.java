@@ -141,7 +141,7 @@ public class ShopSearchActivityStorageUtil {
     }
 
     /**
-     * Brings the saved shops in line with QuickShop. If QuickShop comes back empty-handed I keep what is saved,
+     * Brings the saved shops in line with QuickShop. If QuickShop comes back empty-handed, the saved shops stay,
      * because that usually means it hasn't finished loading. Shops of a world that isn't loaded stay too:
      * plugins like Multiverse load their worlds after this one, and QuickShop only lists those shops from then on.
      */
@@ -259,8 +259,8 @@ public class ShopSearchActivityStorageUtil {
     }
 
     /**
-     * Saves hidden shops and visits. I write to a second file first and then swap the two, so a crash or a full disk
-     * in the middle of it costs you the newest changes at most, never the whole file.
+     * Saves hidden shops and visits. They go to a second file first, then the two are swapped, so a crash or a full
+     * disk in the middle of it costs you the newest changes at most, never the whole file.
      */
     public static synchronized void saveShopsToFile() {
         if (!loaded) {

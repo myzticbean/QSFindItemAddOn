@@ -63,7 +63,7 @@ You see the shops with their signs, the chat, and every menu with the lore of it
 than you can read, so a menu stays for 3 seconds, or as long as your mouse is on it. If the bots get too far ahead, the
 page skips a few menus. Hover over an item to see its lore if it didn't fit next to the menu.
 
-The viewer is [my fork of prismarine-viewer](https://github.com/myzticbean/prismarine-viewer/tree/feature/qsfinditem),
+The viewer is [a fork of prismarine-viewer](https://github.com/myzticbean/prismarine-viewer/tree/feature/qsfinditem),
 because the original can't draw signs, menus or chat. It only knows Minecraft 26.1, the version the bots speak
 (`MC_PROTOCOL` in `harness.mjs`). When the bots move to a newer one, the fork needs a new build too.
 

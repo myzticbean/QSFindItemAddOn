@@ -1,4 +1,4 @@
-// --watch: see what each bot sees, live in your browser (my fork of prismarine-viewer,
+// --watch: see what each bot sees, live in your browser (a fork of prismarine-viewer,
 // which also draws chests, signs, menus and chat: https://github.com/myzticbean/prismarine-viewer).
 // It gets a stand-in instead of the real bot, so that a page survives the bot leaving and joining again.
 import { EventEmitter } from 'node:events';

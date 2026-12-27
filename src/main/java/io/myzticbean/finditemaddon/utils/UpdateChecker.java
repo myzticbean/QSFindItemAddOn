@@ -90,8 +90,8 @@ public class UpdateChecker {
 
     /**
      * Picks the version worth telling an admin about, if there is one: newer than theirs, of the same kind
-     * (release or snapshot), and made for the Minecraft version they run. Otherwise I'd send people on
-     * older servers to a jar that doesn't load there.
+     * (release or snapshot), and made for the Minecraft version they run. Otherwise people on
+     * older servers would be sent to a jar that doesn't load there.
      *
      * @param newestFirst      the plugin's versions in the order Modrinth lists them
      * @param current          the version that is running. If Modrinth doesn't know it, there is no telling what is newer, so nothing is said

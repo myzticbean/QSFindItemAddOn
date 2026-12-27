@@ -241,7 +241,7 @@ public final class FindItemAddOn extends JavaPlugin {
      *
      * @param quickShop the QuickShop-Hikari plugin, or null if the server doesn't have it
      * @return the problem and how to solve it, or null if all is well. A version that makes no
-     *         sense counts as fine: I trust whoever runs a custom build to know what they are doing.
+     *         sense counts as fine: whoever runs a custom build knows what they are doing.
      */
     static @Nullable String quickShopProblem(@Nullable Plugin quickShop) {
         String problem;

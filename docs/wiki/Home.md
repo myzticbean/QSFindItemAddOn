@@ -33,7 +33,7 @@ That's all you need. When you feel like tuning things, the [sample config](Sampl
 - Paper 1.20 or newer (Folia works too)
 - Java 25
 
-Still on QuickShop Reremake? Sorry, I no longer support it. You'd need to move to QuickShop-Hikari first.
+Still on QuickShop Reremake? Sorry, it's no longer supported. You'd need to move to QuickShop-Hikari first.
 
 ## Features
 
@@ -72,7 +72,7 @@ You don't need any of these. If you have them, the plugin finds them by itself, 
 
 ## Something not working?
 
-Please [open an issue](https://github.com/myzticbean/QSFindItemAddOn/issues) and tell me what you did, what you expected and what happened instead. Your server log helps a lot. You can also see there what I'm working on.
+Please [open an issue](https://github.com/myzticbean/QSFindItemAddOn/issues) and write down what you did, what you expected and what happened instead. Your server log helps a lot. You can also see there what's being worked on.
 
 Want to help build it? [Here's how](https://github.com/myzticbean/QSFindItemAddOn/blob/master/CONTRIBUTING.md).
 
@@ -101,6 +101,6 @@ Want to help build it? [Here's how](https://github.com/myzticbean/QSFindItemAddO
 
 ## Who uses it
 
-The plugin counts servers with bStats, so I know which versions are worth supporting. Nothing personal is collected.
+The plugin counts servers with bStats, which shows which versions are worth supporting. Nothing personal is collected.
 
 [![bStats](https://bstats.org/signatures/bukkit/QSFindItemAddOn.svg)](https://bstats.org/plugin/bukkit/QSFindItemAddOn/12382)
