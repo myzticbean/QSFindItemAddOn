@@ -6,12 +6,13 @@ import { smoke } from './smoke.mjs';
 import { regression } from './regression.mjs';
 import { EXPECTED, outdated } from './outdated.mjs';
 import { showcase } from './showcase.mjs';
+import { enableWatching } from './watch.mjs';
 
 const SUITES = { smoke, regression, outdated, showcase };
 const argv = process.argv.slice(2);
 const flag = n => argv.includes(`--${n}`);
 const value = n => argv.find(a => a.startsWith(`--${n}=`))?.slice(n.length + 3);
-const unknown = argv.filter(a => !['--accept-eula', '--keep', '--folia', 'all', ...Object.keys(SUITES)].includes(a) && !/^--(mc|qs|filter)=./.test(a));
+const unknown = argv.filter(a => !['--accept-eula', '--keep', '--folia', '--watch', 'all', ...Object.keys(SUITES)].includes(a) && !/^--(mc|qs|filter)=./.test(a));
 if (unknown.length) { console.error(`unknown argument: ${unknown.join(' ')} (see README.md)`); process.exit(2); }
 if (!flag('accept-eula')) {
   console.error('Pass --accept-eula to accept the Minecraft EULA (https://aka.ms/MinecraftEULA) for the throwaway server.');
@@ -21,6 +22,8 @@ const picked = argv.find(a => a === 'all' || a in SUITES) ?? 'smoke';
 const names = picked === 'all' ? Object.keys(SUITES).filter(n => n !== 'showcase') : [picked];   // showcase waits for you
 
 if (flag('folia') && picked !== 'smoke') { console.error('--folia only works with the smoke suite: EssentialsX has no Folia build.'); process.exit(2); }
+
+if (flag('watch')) { try { enableWatching(); } catch (e) { console.error(e.message); process.exit(2); } }
 
 const live = new Set();
 const die = code => { for (const s of live) s.killNow(); process.exit(code); };

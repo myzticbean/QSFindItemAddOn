@@ -6,6 +6,7 @@ import nbt from 'prismarine-nbt';
 import { Vec3 } from 'vec3';
 import YAML from 'yaml';
 import { REPO } from './server.mjs';
+import { watch } from './watch.mjs';
 
 const MC_PROTOCOL = '26.1';               // newest version Mineflayer speaks; ViaBackwards bridges to the server
 export const Y = -60;                     // first air block on a default superflat world
@@ -71,6 +72,7 @@ export async function joinBot(server, name) {
   bot.once('spawn', () => { spawned = true; });
   const wait = (what, fn, ms) => until(what, () => { if (gone) throw gone; return fn(); }, ms);
   await wait(`${name} to spawn`, () => spawned, 30_000);
+  await watch(server.profile, bot);
   bot.digTime = () => 1000;               // the bots only ever tap a block, and Mineflayer trips over enchanted items here
 
   p.at = () => bot.entity.position;

@@ -37,10 +37,35 @@ node run.mjs --accept-eula all
 | `--filter=text` | only run tests whose name contains the text (setup always runs) |
 | `--mc=26.3` | pin the Minecraft version (default: newest with a stable build) |
 | `--qs=6.3.0.0` | pin the QuickShop-Hikari version (default: newest release for that Minecraft version) |
+| `--watch` | see through the bots' eyes in your browser, see below |
 | `--keep` | keep the `.server-*` folder for inspection |
 | `--folia` | Folia instead of Paper, `smoke` only. EzEconomy stands in for EssentialsX, which has no Folia build |
 
 Exit code: 0 = nothing failed, 1 = something failed, 2 = wrong arguments. The full server output is in `server-<suite>.log`.
+
+## Watch the bots
+
+Want to see what the bots are up to? Install the viewer once (`npm ci` leaves it out, and also removes it again):
+
+```powershell
+npm install --no-save https://github.com/myzticbean/prismarine-viewer/releases/download/v1.33.0-qsfinditem.1/prismarine-viewer-1.33.0-qsfinditem.1.tgz
+```
+```powershell
+node run.mjs --accept-eula --watch regression
+```
+
+When the bots join, the run prints one link per bot, `http://127.0.0.1:3007` for the first. Open them in your browser and
+you look through that bot's eyes. The bots wait up to a minute for you to open one. The pages stay open while the server
+restarts, and close when the run ends. To follow both bots, put the pages side by side in two windows: your browser
+pauses a tab you can't see.
+
+You see the shops with their signs, the chat, and every menu with the lore of its items next to it. The bots click faster
+than you can read, so a menu stays for 3 seconds, or as long as your mouse is on it. If the bots get too far ahead, the
+page skips a few menus. Hover over an item to see its lore if it didn't fit next to the menu.
+
+The viewer is [my fork of prismarine-viewer](https://github.com/myzticbean/prismarine-viewer/tree/feature/qsfinditem),
+because the original can't draw signs, menus or chat. It only knows Minecraft 26.1, the version the bots speak
+(`MC_PROTOCOL` in `harness.mjs`). When the bots move to a newer one, the fork needs a new build too.
 
 ## Pictures for the wiki
 
@@ -87,4 +112,4 @@ test has never been run, so expect to adjust its `/pw set` command.
 - `outdated` ignores one error in the log: the line about QuickShop being too old, because that is the point.
 - `.github/minecraft-versions.txt` lists the Minecraft versions a release is offered for on Modrinth. Add one only after
   `node run.mjs --accept-eula --mc=<version> smoke` passes.
-- Ports 25578, 25579, 25588, 25589, 25598 and 25599 must be free (`showcase`: 25568 and 25569). If you kill the runner from Task Manager, also end its `java` process.
+- Ports 25578, 25579, 25588, 25589, 25598 and 25599 must be free (`showcase`: 25568 and 25569), and 3007 and up with `--watch`. If you kill the runner from Task Manager, also end its `java` process.
