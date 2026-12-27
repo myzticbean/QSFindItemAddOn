@@ -89,7 +89,7 @@ The run also fails if the plugin logs an error or a stack trace goes through its
 ## On GitHub
 
 `.github/workflows/maven.yml` runs all suites (Paper smoke, Paper regression, Folia smoke, `outdated`, and smoke with
-the oldest supported QuickShop-Hikari) on every pull request into `master`, `snapshot/v2.0` and `contributions`. If one
+the oldest supported QuickShop-Hikari) on every pull request into `master`, `snapshot/v2` and `contributions`. If one
 fails, its server log is attached to the run.
 
 To run them by hand: Actions > Maven Build > Run workflow, then pick any branch that contains `smoke-test/`.
