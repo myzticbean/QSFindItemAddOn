@@ -112,3 +112,6 @@ buildNumber.properties
 
 # Common working directory
 run/
+
+# Cloudflare's working files, see .github/release-timer
+.wrangler/

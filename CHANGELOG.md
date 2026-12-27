@@ -16,6 +16,7 @@
 - `shops.json` is written to `shops.json.tmp` first and then swapped in. If it can't be read, nothing is saved in that session. The migration of `hiddenShops.json` waits for a start with shops
 - `ShopSearchActivityModel.playerVisitList` is a `CopyOnWriteArrayList`, so visits can come in during a save
 - The wiki lives in `docs/wiki/` and is published with every full release
+- The Sunday releases are started by a Cloudflare Worker (`.github/release-timer/`) instead of GitHub's own timer, which can be hours late
 - `smoke-test/`: new suite `outdated`, new option `--qs`, and `showcase`, a server for taking pictures
 
 ## Release 2.0.8.3

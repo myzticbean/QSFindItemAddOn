@@ -2,13 +2,12 @@
 # publish-release.yml leaves every approved release as a draft on GitHub. On Sunday this workflow takes the oldest
 # waiting full release, plays through it on the newest Paper and QuickShop, puts it on Modrinth and makes the GitHub
 # release public. Nothing waiting: it ends green. Something failing: nothing goes out and the release stays in line.
-# GitHub reads the timer from master only, and can start it late or skip it. If that happens, run it by hand.
+# The Sunday start comes from Cloudflare, see .github/release-timer. GitHub has a timer too, but it treats it as a
+# suggestion: 2.0.8.3 waited 90 minutes for it and then left without it.
 
 name: Modrinth Release
 
 on:
-  schedule:
-    - cron: '7 15 * * 0' # Sunday 15:07 UTC, not on the full hour because GitHub is slow then
   workflow_dispatch:
     inputs:
       tag:
