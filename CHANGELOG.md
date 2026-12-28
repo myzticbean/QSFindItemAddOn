@@ -1,6 +1,6 @@
 ## Release 2.0.9.0
 
-**Still on a Minecraft version older than 26.1? This is the release to stay on.** It runs on every server 2.0.8.x runs on. The next one, 2.0.10.0, needs Minecraft 26.1 or newer.
+**The next version, 2.0.10.0, will need Minecraft 26.1 or newer.** If your server runs an older Minecraft version, use 2.0.9.x. It supports the same Minecraft versions as 2.0.8.x.
 
 ### What's new for server owners
 - **Hidden shops and visit counts are much harder to lose.** They're now saved every 15 minutes instead of only at shutdown, so a crash costs you a few minutes at most. A crash while saving no longer damages `shops.json`.
@@ -12,7 +12,7 @@
 - `sample-config.yml` explains every setting better, and the [wiki](https://github.com/myzticbean/QSFindItemAddOn/wiki) has been rewritten and now has a changelog.
 
 ### Changes (technical)
-- QuickShop-Hikari's version is checked first in `onEnable`; `PluginEnableEventListener` is gone
+- QuickShop-Hikari's version is checked first in `onEnable`; removed `PluginEnableEventListener`
 - `shops.json` is written to `shops.json.tmp` first and then swapped in. If it can't be read, nothing is saved in that session. The migration of `hiddenShops.json` waits for a start with shops
 - `ShopSearchActivityModel.playerVisitList` is a `CopyOnWriteArrayList`, so visits can come in during a save
 - The wiki lives in `docs/wiki/` and is published with every full release
