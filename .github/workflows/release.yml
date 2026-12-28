@@ -157,6 +157,7 @@ jobs:
             purpur
           game-versions: |
             ${{ needs.pick.outputs.game_versions }}
+          dependencies: ijC5dDkD(required) # QuickShop-Hikari, any version
       # Last, because the tag means "this one is out". Until it exists, the next start simply tries again
       - name: Publish and tag on GitHub
         run: |
