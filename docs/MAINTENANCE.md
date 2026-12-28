@@ -83,7 +83,7 @@ GriefPrevention was removed in this pass because nothing in `src/` imported it. 
 
 | When | What goes out |
 |---|---|
-| Thursday 15:07 UTC | a beta like `2.1.0.0-snapshot-38`, if `snapshot/v2` has new commits and holds a big version (`X.Y.0.0`) |
+| Thursday 15:07 UTC | a beta like `2.1.0.0-snapshot-1`, if `snapshot/v2` has new commits and holds a big version (`X.Y.0.0`) |
 | Sunday 15:07 UTC | the full release, like `2.1.0.0-release`, if `master` holds a version that isn't out yet. Otherwise the same beta check as on Thursday |
 
 Nothing new means nothing goes out, and the run ends green and says why.
@@ -98,7 +98,7 @@ Nothing new means nothing goes out, and the run ends green and says why.
 
 ### What happens then
 `.github/workflows/release.yml` is the only place that publishes:
-1. `.github/version.mjs` picks the version from `CHANGELOG.md` and the tags. Betas are numbered onwards from the highest beta tag.
+1. `.github/version.mjs` picks the version from `CHANGELOG.md` and the tags. Betas are counted per version, so each one starts again at `-snapshot-1`.
 2. The jar is built with that version. If the `plugin.yml` inside says something else, the run stops: the update message in game compares exactly this number with Modrinth's.
 3. `run.mjs all` plays through that same jar on the newest Paper and QuickShop. If a test fails, nothing goes out, GitHub emails you, and the next start tries again.
 4. It goes to Modrinth (project `asp13ugE`, token in the environment `MODRINTH-AUTO`), for the Minecraft versions in `.github/minecraft-versions.txt`. Add one there only after `node run.mjs --accept-eula --mc=<version> smoke` passes.

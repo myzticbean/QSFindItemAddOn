@@ -60,8 +60,8 @@ export function pick({ what, master, snapshot, tags, snapshotTags, releasedToday
   if (isOut(version)) return { reason: `${version} on snapshot/v2 is already out as a full release.` };
   const same = parseAll(snapshotTags).find(t => t.number === version && t.beta !== undefined);
   if (same) return { reason: `Nothing new on snapshot/v2 since ${same.tag}.` };
-  // Counted from the tags and not from the workflow's runs: a run that stopped halfway gets the same number again
-  const beta = Math.max(0, ...parseAll(tags).map(t => t.beta ?? 0)) + 1;
+  // Every version starts at 1. Counted from the tags and not from the workflow's runs: a run that stopped halfway gets the same number again
+  const beta = Math.max(0, ...parseAll(tags).filter(t => t.number === version).map(t => t.beta ?? 0)) + 1;
   return { version: `${version}-snapshot-${beta}`, branch: 'snapshot/v2', reason: `snapshot/v2 has something new for ${version}.` };
 }
 

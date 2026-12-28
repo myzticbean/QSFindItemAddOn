@@ -86,6 +86,15 @@ class UpdateCheckerTest {
         assertOffers(beforeTheSecondBeta, "nothing", "2.1.0.0-snapshot-50"); // 2.0.11.0 came out later, but it is older
     }
 
+    /** Beta numbers start at 1 again for every version, so 2.1.0.0's first beta is newer than 2.0.8.3's 37th. */
+    @Test
+    void aLowerBetaNumberCanStillBeNewer() {
+        List<String> all = List.of("2.1.0.0-snapshot-2", "2.1.0.0-snapshot-1", "2.0.8.3-RELEASE", "2.0.8.3-SNAPSHOT-37");
+        assertOffers(all, "2.1.0.0-snapshot-2", "2.1.0.0-snapshot-1", "2.0.8.3-SNAPSHOT-37");
+        assertOffers(all, "nothing", "2.1.0.0-snapshot-2", "2.0.8.3-RELEASE");
+        assertOffers(all.subList(1, all.size()), "2.1.0.0-snapshot-1", "2.0.8.3-SNAPSHOT-37");
+    }
+
     @Test
     void capitalsInTheVersionDontMatter() {
         List<String> mixed = List.of("2.1.0.0-release", "2.1.0.0-SNAPSHOT-52", "2.1.0.0-snapshot-50", "2.0.10.0-RELEASE");

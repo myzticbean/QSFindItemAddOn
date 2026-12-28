@@ -20,23 +20,28 @@ test('Sunday with a waiting release: it goes out, the beta stays home', () => {
   assert.equal(now({ what: 'sunday', master: NEXT, snapshot: BIG }), '2.0.11.0-release from master');
 });
 test('Sunday without a waiting release: the beta goes out instead', () => {
-  assert.equal(now({ what: 'sunday', master: SMALL, snapshot: BIG }), '2.1.0.0-snapshot-38 from snapshot/v2');
+  assert.equal(now({ what: 'sunday', master: SMALL, snapshot: BIG }), '2.1.0.0-snapshot-1 from snapshot/v2');
 });
 test('Sunday started twice: no second release, and no beta on top of it', () => {
   assert.equal(now({ what: 'sunday', master: NEXT, snapshot: BIG, tags: [...OUT, '2.0.11.0-release'], releasedToday: true }), 'nothing');
 });
 test('Sunday started twice with a beta: one beta is enough', () => {
-  assert.equal(now({ what: 'sunday', master: SMALL, snapshot: BIG, tags: [...OUT, '2.1.0.0-snapshot-38'], snapshotTags: ['2.1.0.0-snapshot-38'] }), 'nothing');
+  assert.equal(now({ what: 'sunday', master: SMALL, snapshot: BIG, tags: [...OUT, '2.1.0.0-snapshot-1'], snapshotTags: ['2.1.0.0-snapshot-1'] }), 'nothing');
 });
 test('Thursday: betas only for big versions, never the release that waits for Sunday', () => {
-  assert.equal(now({ what: 'beta', master: NEXT, snapshot: BIG }), '2.1.0.0-snapshot-38 from snapshot/v2');
+  assert.equal(now({ what: 'beta', master: NEXT, snapshot: BIG }), '2.1.0.0-snapshot-1 from snapshot/v2');
   assert.equal(now({ what: 'beta', master: SMALL, snapshot: NEXT }), 'nothing');
   assert.equal(now({ what: 'beta', master: SMALL, snapshot: changelog('2.0.0.1') }), 'nothing');
 });
 test('beta 2 after new commits, with the next number', () => {
-  const tags = [...OUT, '2.1.0.0-snapshot-38'];
-  assert.equal(now({ what: 'beta', master: SMALL, snapshot: BIG, tags }), '2.1.0.0-snapshot-39 from snapshot/v2');
-  assert.equal(now({ what: 'beta', master: SMALL, snapshot: BIG, tags, snapshotTags: ['2.1.0.0-snapshot-38'] }), 'nothing');
+  const tags = [...OUT, '2.1.0.0-snapshot-1'];
+  assert.equal(now({ what: 'beta', master: SMALL, snapshot: BIG, tags }), '2.1.0.0-snapshot-2 from snapshot/v2');
+  assert.equal(now({ what: 'beta', master: SMALL, snapshot: BIG, tags, snapshotTags: ['2.1.0.0-snapshot-1'] }), 'nothing');
+});
+test('every version starts at beta 1, the betas of others don\'t count', () => {
+  const tags = [...OUT, '2.1.0.0-snapshot-1', '2.1.0.0-SNAPSHOT-9', '2.1.0.0-snapshot-10'];
+  assert.equal(now({ what: 'beta', master: SMALL, snapshot: BIG, tags }), '2.1.0.0-snapshot-11 from snapshot/v2');
+  assert.equal(now({ what: 'beta', master: SMALL, snapshot: changelog('2.2.0.0', '2.1.0.0'), tags }), '2.2.0.0-snapshot-1 from snapshot/v2');
 });
 test('no beta of a version that is already out', () => {
   assert.equal(now({ what: 'beta', master: BIG, snapshot: BIG, tags: [...OUT, '2.1.0.0-release'] }), 'nothing');
