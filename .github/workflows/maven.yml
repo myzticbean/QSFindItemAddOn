@@ -11,6 +11,10 @@ name: Maven Build
 on:
   pull_request:
     branches: [ "master", "snapshot/v2", "contributions" ]
+    # Nothing to build when only text changed, and five Minecraft servers rarely spot a typo /s
+    # A pull request that also changes code still gets every test. Don't make a job in this file a required check:
+    # GitHub would wait forever for the ones skipped here.
+    paths-ignore: [ "**.md", "docs/**", "LICENSE", "**/.gitignore" ]
   workflow_dispatch:
 
 permissions:
@@ -22,19 +26,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # A required check on master and snapshot/v2, so renaming it blocks every pull request there.
-  # Red means the version number needs a look, see .github/version.mjs
-  version:
-    name: Version
-    if: github.base_ref == 'master' || github.base_ref == 'snapshot/v2'
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
-      with:
-        fetch-depth: 0 # all branches and tags, that's what the script reads
-    - run: node --test .github/version.test.mjs
-    - run: node .github/version.mjs check "$GITHUB_BASE_REF"
-
   build:
 
     runs-on: ubuntu-latest

@@ -2,7 +2,7 @@
 // The one place that has it is the top heading of CHANGELOG.md: "## Release 2.1.0.0".
 //
 //   node .github/version.mjs pick <beta|release|sunday>   used by release.yml: what goes out now, if anything?
-//   node .github/version.mjs check <branch>               used by maven.yml: may this pull request go into that branch?
+//   node .github/version.mjs check <branch>               used by version.yml: may this pull request go into that branch?
 //
 // Both read git only, with all branches and tags fetched. Tests: node --test .github/version.test.mjs
 import { execFileSync, spawnSync } from 'node:child_process';

@@ -106,12 +106,14 @@ Nothing new means nothing goes out, and the run ends green and says why.
 6. After a full release the wiki is rebuilt from `docs/wiki/`, `CHANGELOG.md` and `sample-config.yml`. Edits made on the GitHub wiki itself are overwritten, so change the pages here.
 
 ### The check on pull requests
-"Version" in `maven.yml` runs on pull requests into `snapshot/v2` and `master`, and its message says what to do. It fails if
+"Version" (`version.yml`) runs on every pull request into `snapshot/v2` and `master`, also if only text changed, and its message says what to do. It fails if
 - the plugin changed (`src/main` or `pom.xml`), but the top heading of `CHANGELOG.md` is already released or lower than the last release,
 - someone wrote a version into `pom.xml`,
 - `master` still holds another version that waits for Sunday. It would never go out.
 
 Its rules and the picking are tested with `node --test .github/version.test.mjs`.
+
+The build and the server tests (`maven.yml`) are skipped if a pull request only changes text. So never make one of them a required check: GitHub would wait forever for a skipped one.
 
 ### The timer
 A small Cloudflare Worker in `.github/release-timer/` starts the workflow, because GitHub's own timer can be hours late or skip a run.
