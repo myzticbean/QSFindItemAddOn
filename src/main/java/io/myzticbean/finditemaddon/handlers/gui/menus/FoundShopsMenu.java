@@ -252,17 +252,20 @@ public class FoundShopsMenu extends PaginatedMenu {
     }
 
     /**
-     * Executes custom commands if enabled
+     * Runs the commands from {@code custom-commands}, if they are switched on. They run on the next tick: a click
+     * arrives on the player's thread, and Folia only lets the console run commands on the global one.
      *
-     * @param player       The player who triggered the commands
-     * @param shopLocation The parsed shop location, or null if unavailable
+     * @param player       the player who clicked the shop
+     * @param shopLocation where the shop is, or null if that's unknown. Then nothing runs
      */
     private void handleCustomCommands(Player player, @Nullable Location shopLocation) {
         if (configProvider.CUSTOM_CMDS_RUN_ENABLED && !configProvider.CUSTOM_CMDS_LIST.isEmpty()
                 && shopLocation != null) {
-            for (String cmd : configProvider.CUSTOM_CMDS_LIST) {
-                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), replaceCustomCmdPlaceholders(cmd, player, shopLocation));
-            }
+            FindItemAddOn.getScheduler().runNextTick(_ -> {
+                for (String cmd : configProvider.CUSTOM_CMDS_LIST) {
+                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), replaceCustomCmdPlaceholders(cmd, player, shopLocation));
+                }
+            });
         }
     }
 

@@ -8,6 +8,7 @@
 - **Autocomplete only offers what works:** no more blocks that aren't items, and nothing from `blacklisted-materials`, also right after a reload.
 - `/finditem` lists only the commands a player has the permission for. The admin commands don't exist for players without a staff permission: they get Minecraft's own "unknown command".
 - `/qs finditem` is now exactly the same as `/finditem`, help and messages included. It used to have English messages you couldn't change (#13).
+- **Folia: custom commands (`run-custom-commands`) now run.** Until now they only left an error in the log.
 - **On a beta, the update message now also tells you when the finished version is out,** not only about newer betas. On a full release you still only hear about full releases.
 
 ### For developers
@@ -17,7 +18,8 @@
 - `api-version` is `26.1`
 - Removed what was left of QuickShop Reremake (which hasn't worked for a long time), the stock cache for QuickShop-Hikari before v6, the trial period, the Spigot fallbacks and other unused code
 - The commands use Paper's own command API. SimpAPI is gone, and with it the JitPack repository
-- Releases publish themselves: betas on Thursday, full releases on Sunday, both from one workflow (`release.yml`). The version is the top heading of this file, and `pom.xml` holds none. A local build is called `QSFindItemAddOn-dev-snapshot.jar`
+- Releases publish themselves: full releases on Sunday, betas on Thursday and on Sundays without a full release, all from one workflow (`release.yml`). The version is the top heading of this file, and `pom.xml` holds none. A local build is called `QSFindItemAddOn-dev-snapshot.jar`
+- The whole regression suite now runs on Folia too, on pull requests and before every release. Only the BentoBox tests can't, because BentoBox has no Folia build
 - Chat, the log and command help use Paper's text components instead of colour codes. The log looks the same as before
 
 ## Release 2.0.9.0
