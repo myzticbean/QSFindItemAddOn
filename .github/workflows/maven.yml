@@ -11,7 +11,7 @@ name: Maven Build
 on:
   pull_request:
     branches: [ "master", "snapshot/v2", "contributions" ]
-    # Nothing to build when only text changed, and five Minecraft servers rarely spot a typo /s
+    # Nothing to build when only text changed, and four Minecraft servers rarely spot a typo /s
     # A pull request that also changes code still gets every test. Don't make a job in this file a required check:
     # GitHub would wait forever for the ones skipped here.
     paths-ignore: [ "**.md", "docs/**", "LICENSE", "**/.gitignore" ]
@@ -71,10 +71,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Paper smoke, args: smoke }
           - { name: Paper regression, args: regression }
-          - { name: Folia smoke, args: --folia smoke }
+          - { name: Folia regression, args: --folia regression }
           - { name: Outdated QuickShop, args: outdated }
+          # Also the only smoke run here, so it covers what regression can't: a server without the optional plugins
           - { name: Oldest supported QuickShop, args: --mc=26.1.2 --qs=6.3.0.0 smoke }
     steps:
     - uses: actions/checkout@v4

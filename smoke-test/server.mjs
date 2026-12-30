@@ -15,6 +15,13 @@ const HEADERS = { 'User-Agent': 'QSFindItemAddOn-smoke-test (github.com/myzticbe
 // Modrinth slugs; `slug@version` pins a version instead of taking the newest one.
 const BASE = ['quickshop-hikari', 'vaultunlocked', 'essentialsx', 'viaversion', 'viabackwards'];
 export const OUTDATED_QS = '6.2.0.11';            // the last release below the minimum
+// EssentialsX doesn't run on Folia, this unofficial fork does. One fixed build with its checksum, so nothing new sneaks in
+// by itself. Newer ones: https://github.com/Euphillya/Essentials-Folia/releases
+const ESSENTIALS_FOLIA = {
+  build: 'build-folia-patches-131',
+  file: 'EssentialsX-2.22.1-dev+50-eb66dc1-Folia.jar',
+  sha256: '7793b07c86b7be09598e49d956811e74356cef108661f9cf2709cf09d796f961',
+};
 export const PROFILES = {
   // No optional integration except EssentialsX (QS-Hikari needs an economy and it is one).
   smoke: { port: 25599, modrinth: BASE },
@@ -88,6 +95,12 @@ async function fetchModrinth(spec, mcVersion, loader) {
   return { label: `${slug} ${v.version_number}${note}`, jar: await download(f.url, f.filename, 'sha512', f.hashes.sha512) };
 }
 
+async function fetchEssentialsFolia() {
+  const { build, file, sha256 } = ESSENTIALS_FOLIA;
+  const url = `https://github.com/Euphillya/Essentials-Folia/releases/download/${build}/${encodeURIComponent(file)}`;
+  return { label: `Essentials-Folia ${build}`, jar: await download(url, file, 'sha256', sha256) };
+}
+
 // Residence and CMILib: current builds are only on their author's site (GitHub releases lag and Modrinth
 // has neither). It publishes no checksums, so these two rely on HTTPS alone.
 async function fetchZrips(name) {
@@ -128,7 +141,10 @@ function localPluginJar() {
 
 // ---------- server ----------
 export async function createServer({ profile, folia, mcVersion: pinned, qsVersion, log }) {
-  const { port, modrinth = [], zrips = [], bentoAddons = [] } = PROFILES[profile];
+  const { port, zrips = [], ...wanted } = PROFILES[profile];
+  // BentoBox has no Folia build at all
+  const modrinth = wanted.modrinth.filter(s => !(folia && s === 'bentobox'));
+  const bentoAddons = folia ? [] : wanted.bentoAddons ?? [];
   const dir = path.join(HERE, `.server-${profile}`);
   const logFile = path.join(HERE, `server-${profile}.log`);
   const pluginDir = path.join(dir, 'plugins');
@@ -140,8 +156,7 @@ export async function createServer({ profile, folia, mcVersion: pinned, qsVersio
   await unpackServer(jar);
   const loader = folia ? 'folia' : 'paper';
   const [plugins, addons] = await Promise.all([
-    // EssentialsX has no Folia build, so another economy with the same /eco command stands in.
-    Promise.all([...modrinth.map(s => fetchModrinth(folia && s === 'essentialsx' ? 'ezeconomy' : qsVersion && s === 'quickshop-hikari' ? `${s}@${qsVersion}` : s, mcVersion, loader)), ...zrips.map(fetchZrips)]),
+    Promise.all([...modrinth.map(s => folia && s === 'essentialsx' ? fetchEssentialsFolia() : fetchModrinth(qsVersion && s === 'quickshop-hikari' ? `${s}@${qsVersion}` : s, mcVersion, loader)), ...zrips.map(fetchZrips)]),
     Promise.all(bentoAddons.map(s => fetchModrinth(s, mcVersion, loader))),
   ]);
   const extra = profile === 'regression' && fs.existsSync(EXTRA) ? fs.readdirSync(EXTRA).filter(f => f.endsWith('.jar')) : [];
@@ -171,7 +186,7 @@ export async function createServer({ profile, folia, mcVersion: pinned, qsVersio
   for (const l of [label, ...[...plugins, ...addons].map(p => p.label), ...extra, `UNDER TEST: ${path.basename(pluginJar)}`]) log(' ', l);
 
   fs.writeFileSync(logFile, '');
-  const server = { port, dir, pluginDir, profile, log: '', rcon: null };
+  const server = { port, dir, pluginDir, profile, folia, log: '', rcon: null };
   let proc = null, sock = null;
 
   server.start = async () => {

@@ -45,9 +45,12 @@ export async function regression({ server, test, skip, setup, log }) {
   const heard = (p, n, text, ms) => until(() => `"${text}" in chat; got ${JSON.stringify(p.chat.slice(n))}`, () => p.chat.slice(n).some(m => m.includes(text)), ms);
   const arrives = (p, pos, r) => until(() => `${p.name} near ${pos}, is at ${p.at()}`, () => p.near(pos, r), 6000);
 
+  // For everything that needs a BentoBox island
+  const bentoTest = server.folia ? name => skip(name, 'BentoBox has no Folia build') : test;
+
   // ---------- startup ----------
   for (const name of ['QuickShop-Hikari', 'Essentials', 'WorldGuard', 'Residence']) {
-    await test(`startup: "Found ${name}"`, () => assert(server.log.includes(`Found ${name}`), 'not in the server log'));
+    await test(`startup: "Found ${name}"`, () => until('the line in the server log', () => server.log.includes(`Found ${name}`)));
   }
 
   await test('startup: shops.json is there within 10 seconds, not only after a shutdown', () =>
@@ -66,7 +69,7 @@ export async function regression({ server, test, skip, setup, log }) {
     await seller.createShop(BUYS, 'diamond', 8, { buying: true });
     await seller.createShop(SWORD, 'iron_sword', 50, { stock: 1, components: { nbt: '{"minecraft:custom_name":"Excalibur"}', cmd: '[custom_name="Excalibur"]' } });
     await seller.createShop(EMPTY, 'emerald', 3);
-    await rcon(`minecraft:item replace block ${EMPTY.x} ${EMPTY.y} ${EMPTY.z} container.0 with air`);
+    await rcon(`minecraft:setblock ${EMPTY.x} ${EMPTY.y} ${EMPTY.z} chest[facing=north]{Items:[]}`);   // Folia has no /item
     await seller.createShop(THOUSANDS, 'gold_ingot', 250000);
     await seller.createShop(MILLIONS, 'netherite_ingot', 1500000);
     await seller.createShop(UNSAFE, 'coal', 2);
@@ -98,7 +101,7 @@ export async function regression({ server, test, skip, setup, log }) {
     await box(RESIDENCE, 6); await seller.say('/res select worldedit', 'Successful'); await seller.say('/res create smokeres', 'created residence');
     await box(RESIDENCE, 3); await seller.say('/res select worldedit', 'Successful'); await seller.say('/res subzone smokeres shopzone', 'Created Subzone');
   });
-  await setup('BentoBox island with a shop', async () => {
+  if (!server.folia) await setup('BentoBox island with a shop', async () => {
     await seller.say('/island create default', 'Your island is ready', 30_000);
     await until('arrival on the island', () => seller.at().y > 0 && seller.bot.entity.onGround);
     const p = seller.at().floored();
@@ -381,7 +384,7 @@ export async function regression({ server, test, skip, setup, log }) {
     await setConfig(server, { [`${WARPTP}.tp-player-to-nearest-warp`]: true }, { reloads: 2 });
     await clickFirst(buyer, 'diamond'); await arrives(buyer, CHEAP);
   });
-  await test('EssentialsX: a warp in another world is not "nearest"', async () => {
+  await bentoTest('EssentialsX: a warp in another world is not "nearest"', async () => {
     await seller.close(); await seller.tp(at(FAR.x, FAR.z, 100), 0, ISLES);
     await seller.say('/setwarp isle', 'set'); await seller.tp(at(-40, -40));
     await setConfig(server, { 'nearest-warp-mode': 1, 'shop-search-max-distance': 0 }, { reloads: 2 });
@@ -437,7 +440,7 @@ export async function regression({ server, test, skip, setup, log }) {
   });
 
   // ---------- BentoBox ----------
-  await test('BentoBox: shops on a locked island are hidden from visitors only, unless switched off', async () => {
+  await bentoTest('BentoBox: shops on a locked island are hidden from visitors only, unless switched off', async () => {
     await setConfig(server);
     const listed = async p => Array.isArray(await p.search('/finditem TO_BUY melon_seeds'));
     assert(await listed(buyer), 'not listed on an unlocked island');

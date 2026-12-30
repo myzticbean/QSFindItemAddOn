@@ -6,7 +6,7 @@ Boots a throwaway Minecraft server on your machine, installs **the jar you just 
 | Suite | Server | Time* |
 |---|---|---|
 | `smoke` | Paper or Folia, QuickShop-Hikari, EssentialsX (economy) | about 1 min |
-| `regression` | the above plus WorldGuard, Residence, BentoBox (BSkyBlock) and LuckPerms; switches configs and restarts once | about 3.5 min |
+| `regression` | Paper or Folia, the above plus WorldGuard, Residence, BentoBox (BSkyBlock) and LuckPerms; switches configs and restarts once | about 3.5 min |
 | `outdated` | Paper with QuickShop-Hikari 6.2.0.11, which is too old: the plugin has to say so and switch itself off | under 1 min |
 | `all` | all three, side by side | about 3.5 min |
 
@@ -39,7 +39,7 @@ node run.mjs --accept-eula all
 | `--qs=6.3.0.0` | pin the QuickShop-Hikari version (default: newest release for that Minecraft version) |
 | `--watch` | see through the bots' eyes in your browser, see below |
 | `--keep` | keep the `.server-*` folder for inspection |
-| `--folia` | Folia instead of Paper, `smoke` only. EzEconomy stands in for EssentialsX, which has no Folia build |
+| `--folia` | Folia instead of Paper. The BentoBox tests are skipped, because BentoBox has no Folia build |
 
 Exit code: 0 = nothing failed, 1 = something failed, 2 = wrong arguments. The full server output is in `server-<suite>.log`.
 
@@ -88,9 +88,10 @@ The run also fails if the plugin logs an error or a stack trace goes through its
 
 ## On GitHub
 
-`.github/workflows/maven.yml` runs all suites (Paper smoke, Paper regression, Folia smoke, `outdated`, and smoke with
-the oldest supported QuickShop-Hikari) on every pull request into `master`, `snapshot/v2` and `contributions`,
-unless it only changes text. If one fails, its server log is attached to the run.
+`.github/workflows/maven.yml` runs `regression` on Paper and on Folia, `outdated`, and `smoke` with the oldest supported
+QuickShop-Hikari on every pull request into `master`, `snapshot/v2` and `contributions`,
+unless it only changes text. If one fails, its server log is attached to the run. Before a release goes out, `release.yml`
+runs `all` on Paper and `regression` on Folia with that exact jar.
 
 To run them by hand: Actions > Maven Build > Run workflow, then pick any branch that contains `smoke-test/`.
 
@@ -104,6 +105,9 @@ test has never been run, so expect to adjust its `/pw set` command.
 
 - `essentialsx` provides the economy QuickShop needs, `vaultunlocked` connects them. `viaversion` and `viabackwards`
   let the bots (Minecraft 26.1) join newer servers. ProtocolLib is not needed.
+- EssentialsX itself doesn't run on Folia, so `--folia` uses [Essentials-Folia](https://github.com/Euphillya/Essentials-Folia),
+  an unofficial fork. `server.mjs` pins one build with its checksum (`ESSENTIALS_FOLIA`). If it stops working on a newer
+  Minecraft, put in a newer build.
 - Downloads come from PaperMC and Modrinth and are checked against their published hashes. Residence and CMILib
   come from the author's site (zrips.net), which publishes none.
 - Each config variant starts from the shipped `config.yml`, so variants cannot affect each other.

@@ -86,12 +86,17 @@ jobs:
 
   # Minecraft or QuickShop may have changed since the merge, so try this exact jar on today's versions
   test:
-    name: Test on the newest Paper and QuickShop
+    name: Test on the newest ${{ matrix.name }} and QuickShop
     needs: [ pick, build ]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
+    strategy:
+      matrix:
+        include:
+          - { name: Paper, args: all }
+          - { name: Folia, args: --folia regression }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -111,12 +116,12 @@ jobs:
       - run: npm ci
         working-directory: smoke-test
       # --accept-eula: the repository owner accepts https://aka.ms/MinecraftEULA for these throwaway servers
-      - run: node run.mjs --accept-eula all
+      - run: node run.mjs --accept-eula ${{ matrix.args }}
         working-directory: smoke-test
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: server logs
+          name: server logs (${{ matrix.name }})
           path: smoke-test/server-*.log
 
   publish:
