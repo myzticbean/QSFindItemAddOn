@@ -21,8 +21,6 @@ if (!flag('accept-eula')) {
 const picked = argv.find(a => a === 'all' || a in SUITES) ?? 'smoke';
 const names = picked === 'all' ? Object.keys(SUITES).filter(n => n !== 'showcase') : [picked];   // showcase waits for you
 
-if (flag('folia') && picked !== 'smoke') { console.error('--folia only works with the smoke suite: EssentialsX has no Folia build.'); process.exit(2); }
-
 if (flag('watch')) { try { enableWatching(); } catch (e) { console.error(e.message); process.exit(2); } }
 
 const live = new Set();

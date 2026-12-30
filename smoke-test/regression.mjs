@@ -45,9 +45,12 @@ export async function regression({ server, test, skip, setup, log }) {
   const heard = (p, n, text, ms) => until(() => `"${text}" in chat; got ${JSON.stringify(p.chat.slice(n))}`, () => p.chat.slice(n).some(m => m.includes(text)), ms);
   const arrives = (p, pos, r) => until(() => `${p.name} near ${pos}, is at ${p.at()}`, () => p.near(pos, r), 6000);
 
+  // For everything that needs a BentoBox island
+  const bentoTest = server.folia ? name => skip(name, 'BentoBox has no Folia build') : test;
+
   // ---------- startup ----------
   for (const name of ['QuickShop-Hikari', 'Essentials', 'WorldGuard', 'Residence']) {
-    await test(`startup: "Found ${name}"`, () => assert(server.log.includes(`Found ${name}`), 'not in the server log'));
+    await test(`startup: "Found ${name}"`, () => until('the line in the server log', () => server.log.includes(`Found ${name}`)));
   }
 
   await test('startup: shops.json is there within 10 seconds, not only after a shutdown', () =>
@@ -66,7 +69,7 @@ export async function regression({ server, test, skip, setup, log }) {
     await seller.createShop(BUYS, 'diamond', 8, { buying: true });
     await seller.createShop(SWORD, 'iron_sword', 50, { stock: 1, components: { nbt: '{"minecraft:custom_name":"Excalibur"}', cmd: '[custom_name="Excalibur"]' } });
     await seller.createShop(EMPTY, 'emerald', 3);
-    await rcon(`minecraft:item replace block ${EMPTY.x} ${EMPTY.y} ${EMPTY.z} container.0 with air`);
+    await rcon(`minecraft:setblock ${EMPTY.x} ${EMPTY.y} ${EMPTY.z} chest[facing=north]{Items:[]}`);   // Folia has no /item
     await seller.createShop(THOUSANDS, 'gold_ingot', 250000);
     await seller.createShop(MILLIONS, 'netherite_ingot', 1500000);
     await seller.createShop(UNSAFE, 'coal', 2);
@@ -98,7 +101,7 @@ export async function regression({ server, test, skip, setup, log }) {
     await box(RESIDENCE, 6); await seller.say('/res select worldedit', 'Successful'); await seller.say('/res create smokeres', 'created residence');
     await box(RESIDENCE, 3); await seller.say('/res select worldedit', 'Successful'); await seller.say('/res subzone smokeres shopzone', 'Created Subzone');
   });
-  await setup('BentoBox island with a shop', async () => {
+  if (!server.folia) await setup('BentoBox island with a shop', async () => {
     await seller.say('/island create default', 'Your island is ready', 30_000);
     await until('arrival on the island', () => seller.at().y > 0 && seller.bot.entity.onGround);
     const p = seller.at().floored();
@@ -126,7 +129,36 @@ export async function regression({ server, test, skip, setup, log }) {
   });
   await test('search: /qs finditem, including bad usage', async () => {
     equal(places(await seller.search('/qs finditem TO_SELL diamond')), [loc(BUYS)], 'TO_SELL');
-    says(await seller.search('/qs finditem diamond'), 'Incorrect usage!');
+    says(await seller.search('/qs finditem diamond'), msg('find-item-command.incorrect-usage-message'));
+  });
+  await test('commands: help lists what the player may use, from /qs finditem and the console too', async () => {
+    for (const c of ['/finditem', '/qs finditem']) {
+      const n = seller.chat.length;
+      await seller.say(c, 'Command aliases:');
+      for (const line of ['/finditem TO_BUY {item type | item name}', '/finditem TO_SELL', '/finditem hideshop', '/finditem revealshop']) await heard(seller, n, line);
+    }
+    says(await rcon('finditemadmin'), '/finditemadmin debug-mode {enable | disable}');
+  });
+  await test('commands: autocomplete offers names, items and nothing that is not an item', async () => {
+    equal((await seller.complete('/finditem ')).sort(), ['TO_BUY', 'TO_SELL', 'hideshop', 'revealshop'], 'names');
+    for (const c of ['/finditem', '/qs finditem']) assert((await seller.complete(`${c} TO_BUY diamon`)).includes('DIAMOND'), `${c} doesn't offer DIAMOND`);
+    equal(await seller.complete('/finditem TO_SELL legacy_'), [], 'legacy items');
+    equal(await seller.complete('/finditem TO_BUY wall_torc'), [], 'a block without an item');
+    equal(await seller.complete('/fiadmin debug-mode e'), ['enable'], 'debug-mode');
+  });
+  await test('commands: a player sees neither the admin command nor the prefixed ones', async () => {
+    const ours = p => p.commands.filter(c => /finditem|fiadmin/.test(c)).sort();
+    equal(ours(buyer), ['finditem'], 'Buyer');
+    assert(ours(seller).includes('finditemadmin'), `an OP doesn't see finditemadmin, only ${ours(seller)}`);
+  });
+  await test('commands: subcommand names and blacklisted items follow a reload', async () => {
+    try {
+      await setConfig(server, { 'find-item-command.to-buy-autocomplete': 'KAUFEN', 'blacklisted-materials': [...get(defaults, 'blacklisted-materials'), 'DIAMOND'] });
+      assert(!(await seller.complete('/finditem KAUFEN diamon')).includes('DIAMOND'), 'DIAMOND is still offered');
+      await setConfig(server, { 'find-item-command.to-buy-autocomplete': 'KAUFEN' });
+      equal(places(await seller.search('/finditem KAUFEN diamond')), [CHEAP, DEAR, FAR].map(loc), 'shops');
+      says(await seller.search('/finditem TO_BUY diamond'), msg('find-item-command.incorrect-usage-message'));
+    } finally { await setConfig(server); }
   });
   await test('search: a non-OP player finds shops too', async () => equal(places(await buyer.search('/finditem TO_SELL diamond')), [loc(BUYS)], 'shops'));
 
@@ -190,8 +222,10 @@ export async function regression({ server, test, skip, setup, log }) {
     equal(opened(await seller.search('/finditem TO_SELL diamond')).length, 1, 'other worlds');
   });
   await test('blacklisted-materials', async () => {
-    await setConfig(server, { 'blacklisted-materials': ['DIAMOND'] });
+    const from = server.log.length;
+    await setConfig(server, { 'blacklisted-materials': ['DIAMOND', 'GRASS_PATH'] });
     says(await seller.search('/finditem TO_BUY diamond'), 'This material is not allowed.');
+    assert(server.log.slice(from).includes("Unknown item 'GRASS_PATH' in blacklisted-materials"), 'nothing in the log about an item that does not exist (any more)');
   });
   await test('disable-search-all-shops', async () => {
     await setConfig(server, { 'find-item-command.disable-search-all-shops': true });
@@ -269,9 +303,9 @@ export async function regression({ server, test, skip, setup, log }) {
   });
   await test('permissions: finditemadmin reload and debug-mode', async () => {
     await perm('finditem.reload', false); await perm('finditem.admin', false);
-    await buyer.say('/finditemadmin reload', /permission/i);
-    await buyer.say('/finditemadmin debug-mode enable', /permission/i);
+    for (const c of ['reload', 'debug-mode enable']) await buyer.say(`/finditemadmin ${c}`, /unknown/i);   // for them it doesn't exist
     await perm('finditem.reload', true); await buyer.say('/fiadmin reload', 'Config reloaded!');
+    await buyer.say('/fiadmin debug-mode enable', /permission/i);
     await perm('finditem.admin', true); await buyer.say('/fiadmin debug-mode enable', 'enabled successfully');
     await buyer.say('/fiadmin debug-mode disable', 'disabled successfully');
     await perm('finditem.reload'); await perm('finditem.admin');
@@ -350,7 +384,7 @@ export async function regression({ server, test, skip, setup, log }) {
     await setConfig(server, { [`${WARPTP}.tp-player-to-nearest-warp`]: true }, { reloads: 2 });
     await clickFirst(buyer, 'diamond'); await arrives(buyer, CHEAP);
   });
-  await test('EssentialsX: a warp in another world is not "nearest"', async () => {
+  await bentoTest('EssentialsX: a warp in another world is not "nearest"', async () => {
     await seller.close(); await seller.tp(at(FAR.x, FAR.z, 100), 0, ISLES);
     await seller.say('/setwarp isle', 'set'); await seller.tp(at(-40, -40));
     await setConfig(server, { 'nearest-warp-mode': 1, 'shop-search-max-distance': 0 }, { reloads: 2 });
@@ -406,7 +440,7 @@ export async function regression({ server, test, skip, setup, log }) {
   });
 
   // ---------- BentoBox ----------
-  await test('BentoBox: shops on a locked island are hidden from visitors only, unless switched off', async () => {
+  await bentoTest('BentoBox: shops on a locked island are hidden from visitors only, unless switched off', async () => {
     await setConfig(server);
     const listed = async p => Array.isArray(await p.search('/finditem TO_BUY melon_seeds'));
     assert(await listed(buyer), 'not listed on an unlocked island');

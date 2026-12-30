@@ -66,6 +66,8 @@ export async function joinBot(server, name) {
   bot.on('error', e => { gone ??= e; });
   bot.on('end', r => { gone ??= new Error(`${name} disconnected: ${r}`); });
   bot.on('messagestr', m => p.chat.push(m));
+  // The commands the server tells the client about, prefixed ones included. Sent again whenever permissions change.
+  bot._client.on('declare_commands', tree => { p.commands = tree.nodes[tree.rootIndex].children.map(i => tree.nodes[i].extraNodeData.name); });
   const windows = [];
   bot.on('windowOpen', w => windows.push(w));
   let spawned = false;
@@ -85,6 +87,19 @@ export async function joinBot(server, name) {
     const hit = m => typeof expected === 'string' ? m.includes(expected) : expected.test(m);
     return wait(text, () => p.chat.slice(from).find(hit), ms)
       .catch(e => { throw gone ?? new Error(`no "${expected}" after ${text}; chat: ${JSON.stringify(p.chat.slice(from))}`, { cause: e }); });
+  };
+  // What the player sees in the autocomplete popup for a half-typed command. Mineflayer's own tabComplete leaves
+  // out the transaction id. Paper doesn't answer at all when it has nothing to offer.
+  let asked = 0;
+  p.complete = async text => {
+    const transactionId = ++asked;
+    let matches;
+    const answer = a => { if (a.transactionId === transactionId) matches = a.matches.map(m => m.match); };
+    bot._client.on('tab_complete', answer);
+    bot._client.write('tab_complete', { transactionId, text });
+    for (let i = 0; i < 40 && !matches; i++) await sleep(50);
+    bot._client.off('tab_complete', answer);
+    return matches ?? [];
   };
   p.tp = async (pos, yaw = 0, world = 'overworld') => {
     const reply = await server.rcon(`minecraft:execute in ${world.includes(':') ? world : `minecraft:${world}`} run minecraft:tp ${name} ${pos.x + 0.5} ${pos.y} ${pos.z + 0.5} ${yaw} 0`);

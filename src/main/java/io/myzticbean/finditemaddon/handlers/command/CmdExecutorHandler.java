@@ -1,6 +1,5 @@
 /**
- * QSFindItemAddOn: An Minecraft add-on plugin for the QuickShop Hikari
- * and Reremake Shop plugins for Spigot server platform.
+ * QSFindItemAddOn: A Minecraft add-on plugin for QuickShop-Hikari on Paper servers.
  * Copyright (C) 2021  myzticbean
  * <p>
  * This program is free software: you can redistribute it and/or modify
@@ -49,11 +48,11 @@ public class CmdExecutorHandler {
 
     /**
      * Handles the main shop search process
-     * @param buySellSubCommand Whether player is buying or selling
+     * @param toBuy true to find shops that sell the item, false for shops that buy it
      * @param commandSender Who is the command sender: console or player
      * @param itemArg Specifies Item ID or Item name
      */
-    public void handleShopSearch(String buySellSubCommand, CommandSender commandSender, String itemArg) {
+    public void handleShopSearch(boolean toBuy, CommandSender commandSender, String itemArg) {
         VirtualThreadScheduler.runTaskAsync(() -> {
             if (!(commandSender instanceof Player player)) {
                 Logger.logInfo(THIS_COMMAND_CAN_ONLY_BE_RUN_FROM_IN_GAME);
@@ -69,20 +68,10 @@ public class CmdExecutorHandler {
                 PlayerUtil.sendMessage(player, getPluginPrefix() + FindItemAddOn.getConfigProvider().SHOP_SEARCH_LOADING_MSG);
             }
 
-            boolean isBuying;
-            if(StringUtils.isEmpty(FindItemAddOn.getConfigProvider().FIND_ITEM_TO_BUY_AUTOCOMPLETE)
-                    || StringUtils.containsIgnoreCase(FindItemAddOn.getConfigProvider().FIND_ITEM_TO_BUY_AUTOCOMPLETE, " ")) {
-                isBuying = buySellSubCommand.equalsIgnoreCase("to_buy");
-            } else {
-                isBuying = buySellSubCommand.equalsIgnoreCase(FindItemAddOn.getConfigProvider().FIND_ITEM_TO_BUY_AUTOCOMPLETE);
-            }
-
             if(itemArg.equalsIgnoreCase("*") && !FindItemAddOn.getConfigProvider().FIND_ITEM_CMD_DISABLE_SEARCH_ALL_SHOPS) {
-                // If QS Hikari installed and Shop Cache feature available (>6), then run in async thread (Fix for Issue #12)
-                // UPDATE: No need to run in async thread as it is already running in async thread (Assume everyone has QS-Hikari v6.* installed)
                 FindItemAddOn
                         .getQsApiInstance()
-                        .fetchAllItemsFromAllShops(isBuying, player)
+                        .fetchAllItemsFromAllShops(toBuy, player)
                         .thenAccept(searchResultList -> this.openShopMenu(player, searchResultList, FindItemAddOn.getConfigProvider().NO_SHOP_FOUND_MSG))
                         .exceptionally(ex -> this.handleShopSearchError(player, ex));
             } else {
@@ -93,20 +82,16 @@ public class CmdExecutorHandler {
                 }
                 if (mat != null && mat.isItem()) {
                     Logger.logDebugInfo("Material found: " + mat);
-                    // If QS Hikari installed and Shop Cache feature available (>6), then run in async thread (Fix for Issue #12)
-                    // UPDATE: No need to run in async thread as it is already running in async thread (Assume everyone has QS-Hikari v6.* installed)
                     FindItemAddOn
                             .getQsApiInstance()
-                            .findItemBasedOnTypeFromAllShops(new ItemStack(mat), isBuying, player)
+                            .findItemBasedOnTypeFromAllShops(new ItemStack(mat), toBuy, player)
                             .thenAccept(searchResultList -> this.openShopMenu(player, searchResultList, FindItemAddOn.getConfigProvider().NO_SHOP_FOUND_MSG))
                             .exceptionally(ex -> this.handleShopSearchError(player, ex));
                 } else {
                     Logger.logDebugInfo("Material not found! Performing query based search..");
-                    // If QS Hikari installed and Shop Cache feature available (>6), then run in async thread (Fix for Issue #12)
-                    // UPDATE: No need to run in async thread as it is already running in async thread (Assume everyone has QS-Hikari v6.* installed)
                     FindItemAddOn
                             .getQsApiInstance()
-                            .findItemBasedOnDisplayNameFromAllShops(itemArg, isBuying, player)
+                            .findItemBasedOnDisplayNameFromAllShops(itemArg, toBuy, player)
                             .thenAccept(searchResultList -> this.openShopMenu(player, searchResultList, FindItemAddOn.getConfigProvider().FIND_ITEM_CMD_INVALID_MATERIAL_MSG))
                             .exceptionally(ex -> this.handleShopSearchError(player, ex));
                 }

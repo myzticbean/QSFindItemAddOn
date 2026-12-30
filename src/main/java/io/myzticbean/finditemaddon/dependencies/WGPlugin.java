@@ -1,6 +1,5 @@
 /**
- * QSFindItemAddOn: An Minecraft add-on plugin for the QuickShop Hikari
- * and Reremake Shop plugins for Spigot server platform.
+ * QSFindItemAddOn: A Minecraft add-on plugin for QuickShop-Hikari on Paper servers.
  * Copyright (C) 2021  myzticbean
  * <p>
  * This program is free software: you can redistribute it and/or modify
@@ -19,7 +18,6 @@
 package io.myzticbean.finditemaddon.dependencies;
 
 import com.sk89q.worldguard.WorldGuard;
-import com.sk89q.worldguard.bukkit.WorldGuardPlugin;
 import io.myzticbean.finditemaddon.utils.log.Logger;
 import org.bukkit.Bukkit;
 
@@ -38,10 +36,6 @@ public class WGPlugin {
         else {
             isPluginEnabled = false;
         }
-    }
-
-    public static WorldGuardPlugin getWgPluginInstance() {
-        return WorldGuardPlugin.inst();
     }
 
     public static WorldGuard getWgInstance () { return WorldGuard.getInstance(); }

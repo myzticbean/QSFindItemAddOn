@@ -1,6 +1,5 @@
 /**
- * QSFindItemAddOn: An Minecraft add-on plugin for the QuickShop Hikari
- * and Reremake Shop plugins for Spigot server platform.
+ * QSFindItemAddOn: A Minecraft add-on plugin for QuickShop-Hikari on Paper servers.
  * Copyright (C) 2021  myzticbean
  * <p>
  * This program is free software: you can redistribute it and/or modify
@@ -18,6 +17,7 @@
  */
 package io.myzticbean.finditemaddon.utils.json;
 
+import com.ghostchu.quickshop.api.shop.Shop;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import io.myzticbean.finditemaddon.FindItemAddOn;
@@ -28,10 +28,8 @@ import io.myzticbean.finditemaddon.quickshop.impl.QSHikariAPIHandler;
 import io.myzticbean.finditemaddon.utils.async.VirtualThreadScheduler;
 import io.myzticbean.finditemaddon.utils.log.Logger;
 import lombok.Getter;
-import me.kodysimpson.simpapi.colors.ColorTranslator;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
@@ -56,9 +54,6 @@ public class ShopSearchActivityStorageUtil {
 
     /** True once {@code shops.json} has been read. Until then nothing is written to it, or that would wipe whatever is in there. */
     static volatile boolean loaded = false;
-
-    @Getter
-    private static final Map<String, Long> cooldowns = new HashMap<>();
 
     @Getter
     private static volatile List<ShopSearchActivityModel> globalShopsList = new CopyOnWriteArrayList<>();
@@ -128,15 +123,15 @@ public class ShopSearchActivityStorageUtil {
                 isCooldownTimeElapsed = true;
             }
             if(isCooldownTimeElapsed) {
-                Logger.logDebugInfo(ColorTranslator.translateColorCodes("&6" + player.getName() + " is out of cooldown"));
+                Logger.logDebugInfo("&6" + player.getName() + " is out of cooldown");
                 return true;
             }
             else {
-                Logger.logDebugInfo(ColorTranslator.translateColorCodes("&6" + player.getName() + " still has cooldown"));
+                Logger.logDebugInfo("&6" + player.getName() + " still has cooldown");
                 return false;
             }
         }
-        Logger.logDebugInfo(ColorTranslator.translateColorCodes("&6Shop not found, returning false for cooldown check"));
+        Logger.logDebugInfo("&6Shop not found, returning false for cooldown check");
         return false;
     }
 
@@ -159,42 +154,7 @@ public class ShopSearchActivityStorageUtil {
         setGlobalShopsList(synced);
     }
 
-    /**
-     * QuickShop Reremake
-     * @param shop
-     */
-    @Deprecated
-    public void addShop(org.maxgamer.quickshop.api.shop.Shop shop) {
-        for(ShopSearchActivityModel shop_i : globalShopsList) {
-            if(shop_i.getX() == shop.getLocation().getX()
-                && shop_i.getY() == shop.getLocation().getY()
-                && shop_i.getZ() == shop.getLocation().getZ()
-                && shop_i.getWorldName().equalsIgnoreCase(shop.getLocation().getWorld().getName())
-            ) {
-
-                break;
-            }
-        }
-        ShopSearchActivityModel shopModel = new ShopSearchActivityModel(
-                shop.getLocation().getWorld().getName(),
-                shop.getLocation().getX(),
-                shop.getLocation().getY(),
-                shop.getLocation().getZ(),
-                shop.getLocation().getPitch(),
-                shop.getLocation().getYaw(),
-                shop.getOwner().toString(),
-                new CopyOnWriteArrayList<>(),
-                false
-        );
-        globalShopsList.add(shopModel);
-        addToIndex(shopsByLocation, shopModel);
-    }
-
-    /**
-     * QuickShop Hikari
-     * @param shop
-     */
-    public static void addShop(com.ghostchu.quickshop.api.shop.Shop shop) {
+    public static void addShop(Shop shop) {
         ShopSearchActivityModel shopModel = new ShopSearchActivityModel(
                 shop.bukkitLocation().getWorld().getName(),
                 shop.bukkitLocation().getX(),
@@ -210,11 +170,7 @@ public class ShopSearchActivityStorageUtil {
         addToIndex(shopsByLocation, shopModel);
     }
 
-    /**
-     * QuickShop Hikari
-     * @param shop
-     */
-    public static void removeShop(com.ghostchu.quickshop.api.shop.Shop shop) {
+    public static void removeShop(Shop shop) {
         Location shopLocation = shop.bukkitLocation();
         globalShopsList.removeIf(shopSearchActivity -> shopSearchActivity.compareWith(
                 shopLocation.getWorld().getName(),
@@ -335,15 +291,6 @@ public class ShopSearchActivityStorageUtil {
     }
 
     @Nullable
-    @Deprecated
-    public static OfflinePlayer getShopOwner(@NotNull Location shopLocation) {
-        ShopSearchActivityModel shopSearchActivity = findShop(shopLocation);
-        return shopSearchActivity != null
-                ? Bukkit.getOfflinePlayer(UUID.fromString(shopSearchActivity.getShopOwnerUUID()))
-                : null;
-    }
-
-    @Nullable
     public static UUID getShopOwnerUUID(@NotNull Location shopLocation) {
         ShopSearchActivityModel shopSearchActivity = findShop(shopLocation);
         if (shopSearchActivity == null) {
@@ -353,11 +300,10 @@ public class ShopSearchActivityStorageUtil {
         try {
             return UUID.fromString(uuidStr);
         } catch (IllegalArgumentException _) {
-            if (!FindItemAddOn.isQSReremakeInstalled()) {
-                UUID uuid = FindItemAddOn.getQsApiInstance().convertNameToUuid(uuidStr);
-                shopSearchActivity.setShopOwnerUUID(uuid.toString());
-            }
+            // Up to 2.0.8.2 the owner's name was saved here
+            UUID uuid = FindItemAddOn.getQsApiInstance().convertNameToUuid(uuidStr);
+            shopSearchActivity.setShopOwnerUUID(uuid.toString());
+            return uuid;
         }
-        return UUID.fromString(shopSearchActivity.getShopOwnerUUID());
     }
 }

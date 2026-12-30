@@ -1,6 +1,5 @@
 /**
- * QSFindItemAddOn: An Minecraft add-on plugin for the QuickShop Hikari
- * and Reremake Shop plugins for Spigot server platform.
+ * QSFindItemAddOn: A Minecraft add-on plugin for QuickShop-Hikari on Paper servers.
  * Copyright (C) 2021  myzticbean
  * <p>
  * This program is free software: you can redistribute it and/or modify
@@ -26,20 +25,18 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.jetbrains.annotations.NotNull;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Interface for QS API.
- * Implement it depending on which API is being used (Reremake/Hikari).
+ * Everything the plugin asks of QuickShop goes through here, so a change in QuickShop's API
+ * only has to be dealt with in one place.
  * @param <Q> QS Instance
  * @param <S> Shop instance
  * @author myzticbean
@@ -47,7 +44,6 @@ import java.util.concurrent.CompletableFuture;
 public interface QSApi<Q, S> {
 
     String QS_TOTAL_SHOPS_ON_SERVER = "Total shops on server: ";
-    String QS_REMAINING_STOCK_OR_SPACE = "Remaining Stock/Space: ";
 
     /**
      * Search based on Item Type from all server shops
@@ -89,8 +85,6 @@ public interface QSApi<Q, S> {
 
     UUID convertNameToUuid(String playerName);
 
-    boolean isQSShopCacheImplemented();
-
     int processUnknownStockSpace(Location shopLoc, boolean toBuy);
 
     static List<FoundShopItemModel> sortShops(int sortingMethod, List<FoundShopItemModel> shopsFoundList, boolean toBuy) {
@@ -110,9 +104,6 @@ public interface QSApi<Q, S> {
                 shopsFoundList.sort(Comparator.comparing(FoundShopItemModel::getShopPrice));
             }
         }
-//        if(FindItemAddOn.getConfigProvider().isDebugModeEnabled())
-//            shopsFoundList.forEach(foundShopItem ->
-//                    Logger.logDebugInfo(QS_REMAINING_STOCK_OR_SPACE + foundShopItem.getRemainingStockOrSpace()));
         return shopsFoundList;
     }
 
@@ -120,25 +111,6 @@ public interface QSApi<Q, S> {
         if(stockOrSpace == -1)
             return Integer.MAX_VALUE;
         return stockOrSpace;
-    }
-
-    /**
-     * Function to check if the time difference between two dates is greater than or equal to the specified seconds
-     * @param date1 Date 1
-     * @param date2 Date 2
-     * @param seconds Seconds
-     * @return true if the time difference is greater than or equal to the specified seconds, false otherwise
-     */
-    static boolean isTimeDifferenceGreaterThanSeconds(@NotNull Date date1, @NotNull Date date2, int seconds) {
-        Instant instant1 = date1.toInstant();
-        Instant instant2 = date2.toInstant();
-
-        Duration duration = Duration.between(instant1, instant2);
-        long secondsDifference = Math.abs(duration.getSeconds());
-
-        Logger.logDebugInfo("Difference: " + secondsDifference);
-
-        return secondsDifference >= seconds;
     }
 
     static void logTimeTookMsg(Instant timeStart) {

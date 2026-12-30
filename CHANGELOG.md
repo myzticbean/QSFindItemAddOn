@@ -1,3 +1,27 @@
+## Release 2.0.10.0
+
+**You need Minecraft 26.1 or newer for this one.** On anything older, stay on 2.0.9.0: it keeps working, and it doesn't nag you about updates your server can't load.
+
+### What's new for server owners
+- An item in `blacklisted-materials` that doesn't exist is now named in the log. Until now it was skipped without a word, so a typo meant the item wasn't blocked. If you still have a name from before Minecraft 1.20.5 in there, like `GRASS_PATH`, change it to today's name (`DIRT_PATH`).
+- **Renaming `TO_BUY`, `TO_SELL`, `hideshop` or `revealshop` no longer needs a restart.** `/finditemadmin reload` is enough, and the same goes for `remove-hideshop-revealshop-subcommands`. Only the aliases of `/finditem` still need a restart.
+- **Autocomplete only offers what works:** no more blocks that aren't items, and nothing from `blacklisted-materials`, also right after a reload.
+- `/finditem` lists only the commands a player has the permission for. The admin commands don't exist for players without a staff permission: they get Minecraft's own "unknown command".
+- `/qs finditem` is now exactly the same as `/finditem`, help and messages included. It used to have English messages you couldn't change (#13).
+- **Folia: custom commands (`run-custom-commands`) now run.** Until now they only left an error in the log.
+- **On a beta, the update message now also tells you when the finished version is out,** not only about newer betas. On a full release you still only hear about full releases.
+
+### For developers
+- **Internal classes were renamed or removed.** If your plugin reaches into `io.myzticbean.finditemaddon`, check it against this version. A supported API is planned, so you won't have to do that for good.
+
+### Changes (technical)
+- `api-version` is `26.1`
+- Removed what was left of QuickShop Reremake (which hasn't worked for a long time), the stock cache for QuickShop-Hikari before v6, the trial period, the Spigot fallbacks and other unused code
+- The commands use Paper's own command API. SimpAPI is gone, and with it the JitPack repository
+- Releases publish themselves: full releases on Sunday, betas on Thursday and on Sundays without a full release, all from one workflow (`release.yml`). The version is the top heading of this file, and `pom.xml` holds none. A local build is called `QSFindItemAddOn-dev-snapshot.jar`
+- The whole regression suite now runs on Folia too, on pull requests and before every release. Only the BentoBox tests can't, because BentoBox has no Folia build
+- Chat, the log and command help use Paper's text components instead of colour codes. The log looks the same as before
+
 ## Release 2.0.9.0
 
 **The next version, 2.0.10.0, will need Minecraft 26.1 or newer.** If your server runs an older Minecraft version, use 2.0.9.x. It supports the same Minecraft versions as 2.0.8.x.

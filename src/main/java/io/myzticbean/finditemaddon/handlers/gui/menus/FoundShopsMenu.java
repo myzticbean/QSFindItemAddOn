@@ -1,6 +1,5 @@
 /**
- * QSFindItemAddOn: An Minecraft add-on plugin for the QuickShop Hikari
- * and Reremake Shop plugins for Spigot server platform.
+ * QSFindItemAddOn: A Minecraft add-on plugin for QuickShop-Hikari on Paper servers.
  * Copyright (C) 2021  myzticbean
  * <p>
  * This program is free software: you can redistribute it and/or modify
@@ -36,12 +35,12 @@ import io.myzticbean.finditemaddon.utils.PlayerUtil;
 import io.myzticbean.finditemaddon.utils.async.VirtualThreadScheduler;
 import io.myzticbean.finditemaddon.utils.json.ShopSearchActivityStorageUtil;
 import io.myzticbean.finditemaddon.utils.LocationUtils;
+import io.myzticbean.finditemaddon.utils.Text;
 import io.myzticbean.finditemaddon.utils.log.Logger;
 import io.myzticbean.finditemaddon.utils.warp.EssentialWarpsUtil;
 import io.myzticbean.finditemaddon.utils.warp.PlayerWarpsUtil;
 import io.myzticbean.finditemaddon.utils.warp.ResidenceUtils;
 import io.myzticbean.finditemaddon.utils.warp.WGRegionUtils;
-import me.kodysimpson.simpapi.colors.ColorTranslator;
 import org.apache.commons.lang3.StringUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -83,9 +82,9 @@ public class FoundShopsMenu extends PaginatedMenu {
     @Override
     public String getMenuName() {
         if (!StringUtils.isEmpty(configProvider.SHOP_SEARCH_GUI_TITLE)) {
-            return ColorTranslator.translateColorCodes(configProvider.SHOP_SEARCH_GUI_TITLE);
+            return Text.legacy(configProvider.SHOP_SEARCH_GUI_TITLE);
         } else {
-            return ColorTranslator.translateColorCodes("&l» &rShops");
+            return Text.legacy("&l» &rShops");
         }
     }
 
@@ -253,17 +252,20 @@ public class FoundShopsMenu extends PaginatedMenu {
     }
 
     /**
-     * Executes custom commands if enabled
+     * Runs the commands from {@code custom-commands}, if they are switched on. They run on the next tick: a click
+     * arrives on the player's thread, and Folia only lets the console run commands on the global one.
      *
-     * @param player       The player who triggered the commands
-     * @param shopLocation The parsed shop location, or null if unavailable
+     * @param player       the player who clicked the shop
+     * @param shopLocation where the shop is, or null if that's unknown. Then nothing runs
      */
     private void handleCustomCommands(Player player, @Nullable Location shopLocation) {
         if (configProvider.CUSTOM_CMDS_RUN_ENABLED && !configProvider.CUSTOM_CMDS_LIST.isEmpty()
                 && shopLocation != null) {
-            for (String cmd : configProvider.CUSTOM_CMDS_LIST) {
-                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), replaceCustomCmdPlaceholders(cmd, player, shopLocation));
-            }
+            FindItemAddOn.getScheduler().runNextTick(_ -> {
+                for (String cmd : configProvider.CUSTOM_CMDS_LIST) {
+                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), replaceCustomCmdPlaceholders(cmd, player, shopLocation));
+                }
+            });
         }
     }
 
@@ -490,7 +492,7 @@ public class FoundShopsMenu extends PaginatedMenu {
         ItemMeta shopItemMeta = foundShop.getItem().getItemMeta();
         if (shopItemMeta != null && shopItemMeta.hasLore()) {
             for (String line : shopItemMeta.getLore()) {
-                lore.add(ColorTranslator.translateColorCodes(line));
+                lore.add(Text.legacy(line));
             }
         }
 
@@ -498,17 +500,17 @@ public class FoundShopsMenu extends PaginatedMenu {
         for (String loreLine : configProvider.SHOP_GUI_ITEM_LORE) {
             if (loreLine.contains(ShopLorePlaceholdersEnum.NEAREST_WARP.value())) {
                 String nearestWarpInfo = getNearestWarpInfo(foundShop);
-                lore.add(ColorTranslator.translateColorCodes(
+                lore.add(Text.legacy(
                         loreLine.replace(ShopLorePlaceholdersEnum.NEAREST_WARP.value(), nearestWarpInfo)));
             } else {
-                lore.add(ColorTranslator.translateColorCodes(replaceLorePlaceholders(loreLine, foundShop)));
+                lore.add(Text.legacy(replaceLorePlaceholders(loreLine, foundShop)));
             }
         }
 
         // Add teleport info if applicable
         if (configProvider.TP_PLAYER_DIRECTLY_TO_SHOP
                 && playerMenuUtility.getOwner().hasPermission(PlayerPermsEnum.FINDITEM_SHOPTP.value())) {
-            lore.add(ColorTranslator.translateColorCodes(configProvider.CLICK_TO_TELEPORT_MSG));
+            lore.add(Text.legacy(configProvider.CLICK_TO_TELEPORT_MSG));
         }
     }
 

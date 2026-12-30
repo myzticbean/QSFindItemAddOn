@@ -1,0 +1,201 @@
+# The only place that publishes a version, on Modrinth and on GitHub. Merging is the approval, there is nothing else to click.
+# Cloudflare starts it (.github/release-timer): on Thursday for a beta, on Sunday for a full release, or for a beta if
+# no full release is waiting. By hand works too. GitHub has a timer of its own, but treats it as a suggestion: 2.0.8.3
+# waited 90 minutes for it and then left without it.
+# What goes out, and under which number, is worked out by .github/version.mjs from the top heading of CHANGELOG.md.
+# Nothing new: it ends green and says why. Something failing: nothing goes out, and the next start tries again.
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: 'beta: from snapshot/v2. release: from master. sunday: the full release if one is waiting, otherwise the beta'
+        required: true
+        type: choice
+        options: [ beta, release, sunday ]
+        default: sunday
+      dry_run:
+        description: 'Only show what would go out'
+        type: boolean
+        default: false
+
+permissions: {}
+
+# A second start waits for the first one, and then finds nothing left to do
+concurrency:
+  group: release
+
+jobs:
+  pick:
+    name: Pick the version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+      type: ${{ steps.pick.outputs.type }}
+      sha: ${{ steps.pick.outputs.sha }}
+      changelog: ${{ steps.pick.outputs.changelog }}
+      game_versions: ${{ steps.pick.outputs.game_versions }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0 # all branches and tags, that's what the script reads
+      - name: Pick the version
+        id: pick
+        run: |
+          LAST_RELEASE_AT=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.prerelease or .draft | not) | .published_at] | max')
+          export LAST_RELEASE_AT
+          node .github/version.mjs pick "$WHAT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WHAT: ${{ inputs.what }}
+
+  build:
+    name: Build the jar
+    needs: pick
+    if: needs.pick.outputs.version != '' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.pick.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.pick.outputs.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+      - run: mvn -B package -Drevision="$VERSION"
+      # The update message compares this number with Modrinth's, so they have to be the same
+      - name: Check the version inside the jar
+        run: |
+          inside=$(unzip -p "target/QSFindItemAddOn-$VERSION.jar" plugin.yml | sed -n 's/^version: *//p' | tr -d '\r')
+          if [[ "$inside" != "$VERSION" ]]; then echo "::error::The jar says it is \"$inside\", but it should be $VERSION"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QSFindItemAddOn
+          path: target/QSFindItemAddOn-*.jar
+          if-no-files-found: error
+
+  # Minecraft or QuickShop may have changed since the merge, so try this exact jar on today's versions
+  test:
+    name: Test on the newest ${{ matrix.name }} and QuickShop
+    needs: [ pick, build ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        include:
+          - { name: Paper, args: all }
+          - { name: Folia, args: --folia regression }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.pick.outputs.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: QSFindItemAddOn
+          path: target
+      - run: touch target/*.jar # the suites refuse a jar that looks older than the source
+      - run: npm ci
+        working-directory: smoke-test
+      # --accept-eula: the repository owner accepts https://aka.ms/MinecraftEULA for these throwaway servers
+      - run: node run.mjs --accept-eula ${{ matrix.args }}
+        working-directory: smoke-test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: server logs (${{ matrix.name }})
+          path: smoke-test/server-*.log
+
+  publish:
+    name: Publish
+    needs: [ pick, test ]
+    runs-on: ubuntu-latest
+    environment: MODRINTH-AUTO # has the Modrinth token and asks nobody
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.pick.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: QSFindItemAddOn
+          path: target
+      # Already there when an earlier run stopped halfway: then only the steps after it are left
+      - name: Look for this version on Modrinth
+        id: modrinth
+        run: |
+          versions=$(curl -fsS -A "$GITHUB_REPOSITORY" https://api.modrinth.com/v2/project/asp13ugE/version)
+          if [[ "$versions" == *"\"version_number\":\"$VERSION\""* ]]; then there=true; else there=false; fi
+          echo "there=$there" | tee -a "$GITHUB_OUTPUT"
+      - name: Publish to Modrinth
+        if: steps.modrinth.outputs.there == 'false'
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: asp13ugE
+          modrinth-token: ${{ secrets.MODRINTH_PAT }}
+          files: target/QSFindItemAddOn-*.jar
+          name: ${{ needs.pick.outputs.version }}
+          version: ${{ needs.pick.outputs.version }}
+          version-type: ${{ needs.pick.outputs.type }}
+          changelog: ${{ needs.pick.outputs.changelog }}
+          loaders: |
+            folia
+            paper
+            purpur
+          game-versions: |
+            ${{ needs.pick.outputs.game_versions }}
+          dependencies: ijC5dDkD(required) # QuickShop-Hikari, any version
+      # Last, because the tag means "this one is out". Until it exists, the next start simply tries again
+      - name: Publish and tag on GitHub
+        run: |
+          if [[ "$TYPE" == beta ]]; then kind=--prerelease; else kind=--latest; fi
+          gh release create "$VERSION" target/QSFindItemAddOn-*.jar --target "$SHA" --title "$VERSION" --notes "$CHANGELOG" "$kind"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TYPE: ${{ needs.pick.outputs.type }}
+          SHA: ${{ needs.pick.outputs.sha }}
+          CHANGELOG: ${{ needs.pick.outputs.changelog }}
+
+  # The wiki describes the newest full release, so betas leave it alone
+  wiki:
+    name: Update the wiki
+    needs: [ pick, publish ]
+    if: needs.pick.outputs.type == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.pick.outputs.sha }}
+      - name: Build the pages and push them
+        run: |
+          git clone --depth 1 "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.wiki.git" wiki
+          node docs/wiki/build.mjs wiki
+          cd wiki
+          git add -A
+          if git diff --cached --quiet; then echo "The wiki is already up to date."; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Update for $VERSION"
+          git push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.pick.outputs.version }}

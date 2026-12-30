@@ -1,6 +1,5 @@
 /**
- * QSFindItemAddOn: An Minecraft add-on plugin for the QuickShop Hikari
- * and Reremake Shop plugins for Spigot server platform.
+ * QSFindItemAddOn: A Minecraft add-on plugin for QuickShop-Hikari on Paper servers.
  * Copyright (C) 2021  myzticbean
  * <p>
  * This program is free software: you can redistribute it and/or modify
@@ -35,11 +34,6 @@ public interface PlatformBridge {
      * Sends a color-translated message to a player, dispatched on the entity's thread.
      */
     void sendMessage(HumanEntity player, String message);
-
-    /**
-     * Sends a color-translated action-bar message to a player.
-     */
-    void sendActionBar(Player player, String message);
 
     /**
      * Teleports a player to the given location using the platform scheduler.

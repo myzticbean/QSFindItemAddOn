@@ -1,6 +1,5 @@
 /**
- * QSFindItemAddOn: An Minecraft add-on plugin for the QuickShop Hikari
- * and Reremake Shop plugins for Spigot server platform.
+ * QSFindItemAddOn: A Minecraft add-on plugin for QuickShop-Hikari on Paper servers.
  * Copyright (C) 2021  myzticbean
  * <p>
  * This program is free software: you can redistribute it and/or modify
@@ -24,17 +23,13 @@ import io.myzticbean.finditemaddon.utils.api.modrinth.ModrinthService;
 import io.myzticbean.finditemaddon.utils.api.modrinth.model.ProjectDetailsResponse;
 import io.myzticbean.finditemaddon.utils.async.VirtualThreadScheduler;
 import io.myzticbean.finditemaddon.utils.log.Logger;
-import me.kodysimpson.simpapi.colors.ColorTranslator;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerJoinEvent;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.URL;
+import java.lang.module.ModuleDescriptor.Version;
 import java.util.List;
 import java.util.Optional;
-import java.util.Scanner;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -45,7 +40,6 @@ import java.util.function.Consumer;
  */
 public class UpdateChecker {
 
-    private static final String SPIGOT_DOWNLOAD_LINK = "https://www.spigotmc.org/resources/" + FindItemAddOn.getPluginID() + "/";
     private static final String MODRINTH_DOWNLOAD_LINK = "https://modrinth.com/plugin/shop-search/versions/";
     /** Admins who already heard about the update. One message until the next restart is plenty. */
     private static final Set<UUID> NOTIFIED_ADMINS = ConcurrentHashMap.newKeySet();
@@ -69,7 +63,7 @@ public class UpdateChecker {
                 updateAvailabilityConsumer.accept(false);
                 return;
             }
-            var currentVersion = FindItemAddOn.getInstance().getDescription().getVersion();
+            var currentVersion = FindItemAddOn.getInstance().getPluginMeta().getVersion();
             var newer = newerVersion(projectVersions, currentVersion, Bukkit.getMinecraftVersion());
             updateAvailabilityConsumer.accept(newer.isPresent());
             newer.map(ProjectDetailsResponse::getVersionNumber).ifPresent(version -> {
@@ -81,17 +75,20 @@ public class UpdateChecker {
     }
 
     /**
-     * Determines if a version string represents a SNAPSHOT build.
-     * Expected formats: {@code 2.0.8.0-SNAPSHOT}, {@code 2.0.8.0-SNAPSHOT-<date>} or {@code 2.0.8.0-RELEASE}.
+     * Tells a beta from a full release: {@code 2.1.0.0-snapshot-52} or {@code 2.1.0.0-release}.
+     * Versions up to 2.0.8.3 wrote that part in capitals.
      */
     private static boolean isSnapshotVersion(String version) {
         return version != null && version.toUpperCase().contains("-SNAPSHOT");
     }
 
     /**
-     * Picks the version worth telling an admin about, if there is one: newer than theirs, of the same kind
-     * (release or snapshot), and made for the Minecraft version they run. Otherwise people on
-     * older servers would be sent to a jar that doesn't load there.
+     * Picks the version worth telling an admin about, if there is one: newer than theirs, and made for the
+     * Minecraft version they run. Otherwise people on older servers would be sent to a jar that doesn't load there.
+     * <p>
+     * Whoever tests a beta hears about the finished version and about newer betas. Everybody else only hears
+     * about full releases. "Newer" means published later and with a number that isn't lower: a small
+     * 2.0.11.0 may well come out after the first beta of 2.1.0.0.
      *
      * @param newestFirst      the plugin's versions in the order Modrinth lists them
      * @param current          the version that is running. If Modrinth doesn't know it, there is no telling what is newer, so nothing is said
@@ -99,31 +96,30 @@ public class UpdateChecker {
      */
     static Optional<ProjectDetailsResponse> newerVersion(List<ProjectDetailsResponse> newestFirst, String current, String minecraftVersion) {
         List<ProjectDetailsResponse> newer = newestFirst.stream()
-                .takeWhile(v -> !current.equals(v.getVersionNumber()))
+                .takeWhile(v -> !current.equalsIgnoreCase(v.getVersionNumber()))
                 .toList();
         if (newer.size() == newestFirst.size()) {
             return Optional.empty();
         }
         return newer.stream()
                 .filter(v -> v.getVersionNumber() != null && v.getGameVersions() != null)
-                .filter(v -> isSnapshotVersion(v.getVersionNumber()) == isSnapshotVersion(current))
+                .filter(v -> isSnapshotVersion(current) || !isSnapshotVersion(v.getVersionNumber()))
+                .filter(v -> !isLower(v.getVersionNumber(), current))
                 .filter(v -> v.getGameVersions().contains(minecraftVersion))
                 .findFirst();
     }
 
-    @Deprecated(since = "v2.0.7.7")
-    public void getLatestVersion(Consumer<String> consumer) {
-        FindItemAddOn.getScheduler().runAsync((t) -> {
-            try (
-                    InputStream inputStream = new URL("https://api.spigotmc.org/legacy/update.php?resource=" + FindItemAddOn.getPluginID()).openStream();
-                    Scanner scanner = new Scanner(inputStream)) {
-                if (scanner.hasNext()) {
-                    consumer.accept(scanner.next());
-                }
-            } catch (IOException exception) {
-                Logger.logError("Update checker is broken, can't find an update!" + exception.getMessage());
-            }
-        });
+    /** Compares only the numbers, so a beta and the full release it turns into count as equal. */
+    private static boolean isLower(String version, String than) {
+        try {
+            return number(version).compareTo(number(than)) < 0;
+        } catch (IllegalArgumentException _) {
+            return true; // not a version anyone can compare, so better not recommend it
+        }
+    }
+
+    private static Version number(String version) {
+        return Version.parse(version.replaceFirst("(?i)-(snapshot|release).*", ""));
     }
 
     public void notifyPlayerAboutUpdateOnJoin(PlayerJoinEvent event) {
@@ -151,13 +147,12 @@ public class UpdateChecker {
                     + "&#b0a800O"
                     + "&#b6a800n"
                     + "&8] ";
-            player.sendMessage(ColorTranslator.translateColorCodes(
+            player.sendMessage(Text.of(
                     prefix
                             + "&#59b300Hey &#73e600" + player.getName()
                             + "&#59b300! Plugin has an update... You are still on v"
-                            + FindItemAddOn.getInstance().getDescription().getVersion()));
-//            player.sendMessage(ColorTranslator.translateColorCodes(prefix + "&#59b300Download here: &#a3a3c2&n" + SPIGOT_DOWNLOAD_LINK));
-            player.sendMessage(ColorTranslator.translateColorCodes(prefix + "&#59b300Download here: &#a3a3c2&n" + MODRINTH_DOWNLOAD_LINK));
+                            + FindItemAddOn.getInstance().getPluginMeta().getVersion()));
+            player.sendMessage(Text.of(prefix + "&#59b300Download here: &#a3a3c2&n" + MODRINTH_DOWNLOAD_LINK));
         }
     }
 

@@ -30,7 +30,7 @@ That's all you need. When you feel like tuning things, the [sample config](Sampl
 
 - [QuickShop-Hikari](https://modrinth.com/plugin/quickshop-hikari) 6.3.0.0 or newer
 - [Vault](https://www.spigotmc.org/resources/34315/) with an economy plugin
-- Paper 1.20 or newer (Folia works too)
+- Paper 26.1 or newer (Folia works too). Still on an older Minecraft version? Stay on 2.0.9.0
 - Java 25
 
 Still on QuickShop Reremake? Sorry, it's no longer supported. You'd need to move to QuickShop-Hikari first.

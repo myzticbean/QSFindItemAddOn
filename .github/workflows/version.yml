@@ -1,0 +1,29 @@
+# Red means the version number needs a look: the message says what to do, the rules are in .github/version.mjs.
+# "Version" is meant as a required check on master and snapshot/v2, so renaming the job blocks every pull request there.
+# It has its own file because maven.yml skips text-only pull requests, and a changed CHANGELOG.md is exactly what this one
+# reads. A required check that gets skipped by paths-ignore stays "Pending" forever, so no path filter here. GitHub is patient /s
+
+name: Version
+
+on:
+  pull_request:
+    branches: [ "master", "snapshot/v2" ]
+
+permissions:
+  contents: read
+
+# A new push to the same PR replaces the run that is still going
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0 # all branches and tags, that's what the script reads
+    - run: node --test .github/version.test.mjs
+    - run: node .github/version.mjs check "$GITHUB_BASE_REF"

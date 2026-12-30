@@ -1,6 +1,5 @@
 /**
- * QSFindItemAddOn: An Minecraft add-on plugin for the QuickShop Hikari
- * and Reremake Shop plugins for Spigot server platform.
+ * QSFindItemAddOn: A Minecraft add-on plugin for QuickShop-Hikari on Paper servers.
  * Copyright (C) 2021  myzticbean
  * <p>
  * This program is free software: you can redistribute it and/or modify
@@ -22,8 +21,8 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import io.myzticbean.finditemaddon.FindItemAddOn;
 import io.myzticbean.finditemaddon.models.FoundShopItemModel;
+import io.myzticbean.finditemaddon.utils.Text;
 import io.myzticbean.finditemaddon.utils.log.Logger;
-import me.kodysimpson.simpapi.colors.ColorTranslator;
 import org.apache.commons.lang3.StringUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Bukkit;
@@ -149,7 +148,7 @@ public abstract class PaginatedMenu extends Menu {
         if (meta == null) meta = Bukkit.getItemFactory().getItemMeta(item.getType());
         if (meta == null) return item;
         if (!StringUtils.isEmpty(displayText)) {
-            meta.setDisplayName(ColorTranslator.translateColorCodes(displayText));
+            meta.setDisplayName(Text.legacy(displayText));
         }
         if (!StringUtils.isEmpty(cmdValue)) {
             try {

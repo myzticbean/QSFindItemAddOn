@@ -1,6 +1,5 @@
 /**
- * QSFindItemAddOn: An Minecraft add-on plugin for the QuickShop Hikari
- * and Reremake Shop plugins for Spigot server platform.
+ * QSFindItemAddOn: A Minecraft add-on plugin for QuickShop-Hikari on Paper servers.
  * Copyright (C) 2021  myzticbean
  * <p>
  * This program is free software: you can redistribute it and/or modify
@@ -19,7 +18,6 @@
 package io.myzticbean.finditemaddon.config;
 
 import io.myzticbean.finditemaddon.utils.log.Logger;
-import me.kodysimpson.simpapi.colors.ColorTranslator;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -42,8 +40,8 @@ public class ConfigProvider {
     private static final String SHOP_GUI_NAVIGATION = "shop-navigation.";
     private static final String SHOP_GUI_CMD = "custom-model-data.";
     private static final String BENTOBOX = "bentobox.";
-    public final String PLUGIN_PREFIX = ColorTranslator.translateColorCodes(ConfigSetup.get().getString("plugin-prefix"));
-    public final List<String> FIND_ITEM_COMMAND_ALIAS = (List<String>) ConfigSetup.get().getList(FIND_ITEM_COMMAND + "command-alias");
+    public final String PLUGIN_PREFIX = ConfigSetup.get().getString("plugin-prefix");
+    public final List<String> FIND_ITEM_COMMAND_ALIAS = ConfigSetup.get().getStringList(FIND_ITEM_COMMAND + "command-alias");
     public final String FIND_ITEM_TO_BUY_AUTOCOMPLETE = ConfigSetup.get().getString(FIND_ITEM_COMMAND + "to-buy-autocomplete");
     public final String FIND_ITEM_TO_SELL_AUTOCOMPLETE = ConfigSetup.get().getString(FIND_ITEM_COMMAND + "to-sell-autocomplete");
     public final String FIND_ITEM_HIDESHOP_AUTOCOMPLETE = ConfigSetup.get().getString(FIND_ITEM_COMMAND + "hideshop-autocomplete");
@@ -167,6 +165,8 @@ public class ConfigProvider {
                 var materialObj = Material.getMaterial(material);
                 if(materialObj != null) {
                     blacklistedMaterialsList.add(materialObj);
+                } else {
+                    Logger.logWarning("Unknown item '" + material + "' in blacklisted-materials");
                 }
             });
         }

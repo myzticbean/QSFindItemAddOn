@@ -1,6 +1,5 @@
 /**
- * QSFindItemAddOn: An Minecraft add-on plugin for the QuickShop Hikari
- * and Reremake Shop plugins for Spigot server platform.
+ * QSFindItemAddOn: A Minecraft add-on plugin for QuickShop-Hikari on Paper servers.
  * Copyright (C) 2021  myzticbean
  * <p>
  * This program is free software: you can redistribute it and/or modify
@@ -19,129 +18,28 @@
 package io.myzticbean.finditemaddon.commands.quickshop.subcommands;
 
 import com.ghostchu.quickshop.api.command.CommandHandler;
-import io.myzticbean.finditemaddon.FindItemAddOn;
+import io.myzticbean.finditemaddon.commands.FindItemCommand;
 import io.myzticbean.finditemaddon.handlers.command.CmdExecutorHandler;
-import io.myzticbean.finditemaddon.models.enums.PlayerPermsEnum;
-import me.kodysimpson.simpapi.colors.ColorTranslator;
-import org.apache.commons.lang3.StringUtils;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
+ * {@code /qs finditem}: the same command as {@code /finditem}, just reached through QuickShop.
  * @author myzticbean
  */
 public class FindItemCmdHikariImpl implements CommandHandler<Player> {
 
-    private final String hideSubCommand;
-    private final String revealShopSubCommand;
-    private final CmdExecutorHandler cmdExecutor;
-    private final List<String> itemsList = new ArrayList<>();
-    private final List<String> buyOrSellList = new ArrayList<>();
+    private final FindItemCommand command = FindItemCommand.player(new CmdExecutorHandler());
 
-    public FindItemCmdHikariImpl() {
-        if (FindItemAddOn.getConfigProvider().FIND_ITEM_CMD_REMOVE_HIDE_REVEAL_SUBCMDS) {
-            // I don't know what to do here ¯\_(ツ)_/¯
-        }
-        if (StringUtils.isBlank(FindItemAddOn.getConfigProvider().FIND_ITEM_HIDESHOP_AUTOCOMPLETE)) {
-            this.hideSubCommand = "hideshop";
-        } else {
-            this.hideSubCommand = FindItemAddOn.getConfigProvider().FIND_ITEM_HIDESHOP_AUTOCOMPLETE;
-        }
-
-        if (StringUtils.isEmpty(FindItemAddOn.getConfigProvider().FIND_ITEM_REVEALSHOP_AUTOCOMPLETE)
-                || StringUtils.containsIgnoreCase(
-                        FindItemAddOn.getConfigProvider().FIND_ITEM_REVEALSHOP_AUTOCOMPLETE, " ")) {
-            this.revealShopSubCommand = "revealshop";
-        } else {
-            this.revealShopSubCommand = FindItemAddOn.getConfigProvider().FIND_ITEM_REVEALSHOP_AUTOCOMPLETE;
-        }
-        cmdExecutor = new CmdExecutorHandler();
-    }
-
-    /**
-     * Handles player commands within a Bukkit plugin, including permission checks
-     * and subcommand execution.
-     */
     @Override
-    public void onCommand(Player commandSender, @NotNull String label, @NotNull String[] args) {
-        if (args.length == 0) {
-            commandSender.sendMessage(ColorTranslator
-                    .translateColorCodes(FindItemAddOn.getConfigProvider().PLUGIN_PREFIX + "&cIncorrect usage!"));
-        } else if (args.length == 1) {
-            if (commandSender.hasPermission(PlayerPermsEnum.FINDITEM_HIDESHOP.value())
-                    && !FindItemAddOn.getConfigProvider().FIND_ITEM_CMD_REMOVE_HIDE_REVEAL_SUBCMDS) {
-                if (args[0].equalsIgnoreCase(hideSubCommand)) {
-                    cmdExecutor.handleHideShop(commandSender);
-                } else if (args[0].equalsIgnoreCase(revealShopSubCommand)) {
-                    cmdExecutor.handleRevealShop(commandSender);
-                } else {
-                    commandSender.sendMessage(ColorTranslator.translateColorCodes(
-                            FindItemAddOn.getConfigProvider().PLUGIN_PREFIX + "&cIncorrect usage!"));
-                }
-            } else {
-                commandSender.sendMessage(ColorTranslator.translateColorCodes(
-                        FindItemAddOn.getConfigProvider().PLUGIN_PREFIX + "&cYou don't have permission to use that!"));
-            }
-        } else {
-            cmdExecutor.handleShopSearch(args[0], commandSender, args[1]);
-        }
+    public void onCommand(Player sender, @NotNull String label, @NotNull String[] args) {
+        command.run(sender, args);
     }
 
     @Override
-    public @Nullable List<String> onTabComplete(@NotNull Player sender, @NotNull String commandLabel,
-            @NotNull String[] args) {
-        if (itemsList.isEmpty()) {
-            for (Material mat : Material.values()) {
-                itemsList.add(mat.name());
-            }
-        }
-        if (buyOrSellList.isEmpty()) {
-            // to-buy
-            if (StringUtils.isEmpty(FindItemAddOn.getConfigProvider().FIND_ITEM_TO_BUY_AUTOCOMPLETE)
-                    || StringUtils.containsIgnoreCase(FindItemAddOn.getConfigProvider().FIND_ITEM_TO_BUY_AUTOCOMPLETE,
-                            " ")) {
-                buyOrSellList.add("TO_BUY");
-            } else {
-                buyOrSellList.add(FindItemAddOn.getConfigProvider().FIND_ITEM_TO_BUY_AUTOCOMPLETE);
-            }
-            // to-sell
-            if (StringUtils.isEmpty(FindItemAddOn.getConfigProvider().FIND_ITEM_TO_SELL_AUTOCOMPLETE)
-                    || StringUtils.containsIgnoreCase(FindItemAddOn.getConfigProvider().FIND_ITEM_TO_SELL_AUTOCOMPLETE,
-                            " ")) {
-                buyOrSellList.add("TO_SELL");
-            } else {
-                buyOrSellList.add(FindItemAddOn.getConfigProvider().FIND_ITEM_TO_SELL_AUTOCOMPLETE);
-            }
-            // hide
-            if (sender.hasPermission(PlayerPermsEnum.FINDITEM_HIDESHOP.value())
-                    && !FindItemAddOn.getConfigProvider().FIND_ITEM_CMD_REMOVE_HIDE_REVEAL_SUBCMDS) {
-                buyOrSellList.add(FindItemAddOn.getConfigProvider().FIND_ITEM_HIDESHOP_AUTOCOMPLETE);
-                buyOrSellList.add(FindItemAddOn.getConfigProvider().FIND_ITEM_REVEALSHOP_AUTOCOMPLETE);
-            }
-        }
-        List<String> result = new ArrayList<>();
-        if (args.length == 1) {
-            for (String a : buyOrSellList) {
-                if (a.toLowerCase().startsWith(args[0].toLowerCase())) {
-                    result.add(a);
-                }
-            }
-            return result;
-        } else if (args.length == 2) {
-            for (String a : itemsList) {
-                if (a.toLowerCase().startsWith(args[1].toLowerCase())) {
-                    result.add(a);
-                }
-            }
-            return result;
-        } else {
-            return null;
-        }
-
+    public List<String> onTabComplete(@NotNull Player sender, @NotNull String label, @NotNull String[] args) {
+        return command.complete(sender, args);
     }
 }
