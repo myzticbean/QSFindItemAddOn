@@ -65,7 +65,7 @@ GriefPrevention was removed in this pass because nothing in `src/` imported it. 
    - `ls target/*.jar` should show one `QSFindItemAddOn-dev-snapshot.jar` and one `original-...jar`.
 6. **Check `plugin.yml`.** `api-version` stays the minimum MC version supported. `softdepend` has to match the integrations in `dependencies/`.
 7. **Smoke-test on a real server.** Do both Paper and Folia if a release targets Folia. Use the latest QS-Hikari, plus EssentialsX, WorldGuard, PlayerWarps, Residence and BentoBox where you can.
-   - **Automated:** after the build, run `npm ci` once in `smoke-test/`, then `node run.mjs --accept-eula all` (Paper smoke and regression) and `node run.mjs --accept-eula --folia smoke`. Both must exit with 0. They cover the list below except PlayerWarps, which needs your own jar (see `smoke-test/README.md`). Check by hand only what they skip.
+   - **Automated:** after the build, run `npm ci` once in `smoke-test/`, then `node run.mjs --accept-eula all` for Paper and `node run.mjs --accept-eula --folia regression` for Folia. Both must exit with 0. They cover the list below except PlayerWarps, which needs your own jar (see `smoke-test/README.md`). Check by hand only what they skip.
    - Startup log: no stack traces; each integration logs as found.
    - `/finditem TO_BUY diamond`, `/finditem TO_SELL diamond`, `/finditem TO_BUY *`: the GUI opens, pagination works, and the last page isn't empty.
    - Click a result: teleport works (and so does the nearest-warp lore when a warp plugin is present).
@@ -83,7 +83,7 @@ GriefPrevention was removed in this pass because nothing in `src/` imported it. 
 
 | When | What goes out |
 |---|---|
-| Thursday 15:07 UTC | a beta like `2.1.0.0-snapshot-1`, if `snapshot/v2` has new commits and holds a big version (`X.Y.0.0`) |
+| Thursday 15:07 UTC | a beta like `2.1.0.0-snapshot-1`, if `snapshot/v2` has new commits that aren't merged into `master` yet |
 | Sunday 15:07 UTC | the full release, like `2.1.0.0-release`, if `master` holds a version that isn't out yet. Otherwise the same beta check as on Thursday |
 
 Nothing new means nothing goes out, and the run ends green and says why.
@@ -93,14 +93,14 @@ Nothing new means nothing goes out, and the run ends green and says why.
 - **Beta:** merge into `snapshot/v2`. That's all.
 - **Full release:** merge `snapshot/v2` into `master` before Sunday. One version at a time: the next one can go in once this one is out.
 - **Sooner than Sunday:** Actions > Release > Run workflow, with `what` on `release` or `beta`. Tick `dry_run` to only see what would go out.
-- **An urgent fix while `snapshot/v2` holds a big version:** cut a branch `snapshot/<version>` from `master`, merge it into `master` with a pull request, then run the workflow by hand with `release`.
-- **Change workflow files only in small releases.** GitHub doesn't let a workflow tag a commit whose workflow files differ from `master`'s, so a beta stops with an error until both branches have the same ones.
+- **An urgent fix while `snapshot/v2` holds a version that isn't ready:** cut a branch `snapshot/<version>` from `master`, merge it into `master` with a pull request, then run the workflow by hand with `release`.
+- **A version that changes workflow files gets no betas.** GitHub doesn't let a workflow tag a commit whose workflow files differ from `master`'s, so the beta stops with an error until that version is merged into `master`. Best keep those changes for small versions.
 
 ### What happens then
 `.github/workflows/release.yml` is the only place that publishes:
 1. `.github/version.mjs` picks the version from `CHANGELOG.md` and the tags. Betas are counted per version, so each one starts again at `-snapshot-1`.
 2. The jar is built with that version. If the `plugin.yml` inside says something else, the run stops: the update message in game compares exactly this number with Modrinth's.
-3. `run.mjs all` plays through that same jar on the newest Paper and QuickShop. If a test fails, nothing goes out, GitHub emails you, and the next start tries again.
+3. `run.mjs all` on Paper and `run.mjs --folia regression` play through that same jar, on the newest server and QuickShop. If a test fails, nothing goes out, GitHub emails you, and the next start tries again.
 4. It goes to Modrinth (project `asp13ugE`, token in the environment `MODRINTH-AUTO`), for the Minecraft versions in `.github/minecraft-versions.txt`. Add one there only after `node run.mjs --accept-eula --mc=<version> smoke` passes.
 5. The GitHub release and its tag come last. The tag means "this one is out", so a run that stopped halfway can simply be started again. What is already on Modrinth isn't uploaded twice.
 6. After a full release the wiki is rebuilt from `docs/wiki/`, `CHANGELOG.md` and `sample-config.yml`. Edits made on the GitHub wiki itself are overwritten, so change the pages here.

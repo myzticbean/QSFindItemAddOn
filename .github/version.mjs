@@ -42,9 +42,10 @@ export function changes(changelog) {
  * What goes out now: { version, branch, reason }, or only a reason if it is nothing.
  * @param master, snapshot  CHANGELOG.md of those branches
  * @param snapshotTags      the tags on the newest commit of snapshot/v2
+ * @param snapshotMerged    whether master already has everything from snapshot/v2
  * @param releasedToday     whether a full release went out today
  */
-export function pick({ what, master, snapshot, tags, snapshotTags, releasedToday }) {
+export function pick({ what, master, snapshot, tags, snapshotTags, snapshotMerged, releasedToday }) {
   if (!['beta', 'release', 'sunday'].includes(what)) throw new Error(`"${what}" is not beta, release or sunday.`);
   const isOut = version => releases(tags).some(t => t.number === version);
 
@@ -56,8 +57,8 @@ export function pick({ what, master, snapshot, tags, snapshotTags, releasedToday
   }
 
   const version = topVersion(snapshot);
-  if (!version.endsWith('.0.0')) return { reason: `${version} on snapshot/v2 is a small version. Only big ones like 2.1.0.0 get betas.` };
   if (isOut(version)) return { reason: `${version} on snapshot/v2 is already out as a full release.` };
+  if (snapshotMerged) return { reason: `${version} is merged into master and goes out as a full release on Sunday.` };
   const same = parseAll(snapshotTags).find(t => t.number === version && t.beta !== undefined);
   if (same) return { reason: `Nothing new on snapshot/v2 since ${same.tag}.` };
   // Every version starts at 1. Counted from the tags and not from the workflow's runs: a run that stopped halfway gets the same number again
@@ -91,11 +92,13 @@ export function check({ base, baseChangelog, changelog, pom, tags, pluginChanged
 // ---------- command line ----------
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const lines = text => text.split('\n').filter(Boolean);
-const differ = (a, b, ...paths) => {
-  const { status, stderr } = spawnSync('git', ['diff', '--quiet', a, b, '--', ...paths], { encoding: 'utf8' });
-  if (status > 1) throw new Error(stderr);
-  return status === 1;
+/** For git commands that answer with their exit code: 0 is yes, 1 is no. */
+const yes = (...args) => {
+  const { status, stderr } = spawnSync('git', args, { encoding: 'utf8' });
+  if (status !== 0 && status !== 1) throw new Error(stderr);
+  return status === 0;
 };
+const differ = (a, b, ...paths) => !yes('diff', '--quiet', a, b, '--', ...paths);
 
 function runPick(what) {
   const result = pick({
@@ -104,6 +107,7 @@ function runPick(what) {
     snapshot: git('show', 'origin/snapshot/v2:CHANGELOG.md'),
     tags: lines(git('tag')),
     snapshotTags: lines(git('tag', '--points-at', 'origin/snapshot/v2')),
+    snapshotMerged: yes('merge-base', '--is-ancestor', 'origin/snapshot/v2', 'origin/master'),
     releasedToday: process.env.LAST_RELEASE_AT?.slice(0, 10) === new Date().toISOString().slice(0, 10),
   });
   const output = { version: result.version ?? '' };

@@ -10,7 +10,7 @@ const OUT = [...OLD_TAGS, '2.0.9.0-release', '2.0.10.0-release'];
 
 // ---------- what goes out ----------
 const now = state => {
-  const { version, branch, reason } = pick({ snapshotTags: [], releasedToday: false, tags: OUT, ...state });
+  const { version, branch, reason } = pick({ snapshotTags: [], snapshotMerged: false, releasedToday: false, tags: OUT, ...state });
   assert.ok(reason, 'every outcome says why');
   return version ? `${version} from ${branch}` : 'nothing';
 };
@@ -28,10 +28,17 @@ test('Sunday started twice: no second release, and no beta on top of it', () => 
 test('Sunday started twice with a beta: one beta is enough', () => {
   assert.equal(now({ what: 'sunday', master: SMALL, snapshot: BIG, tags: [...OUT, '2.1.0.0-snapshot-1'], snapshotTags: ['2.1.0.0-snapshot-1'] }), 'nothing');
 });
-test('Thursday: betas only for big versions, never the release that waits for Sunday', () => {
+test('Thursday: a beta of every version, big or small, never the release that waits for Sunday', () => {
   assert.equal(now({ what: 'beta', master: NEXT, snapshot: BIG }), '2.1.0.0-snapshot-1 from snapshot/v2');
-  assert.equal(now({ what: 'beta', master: SMALL, snapshot: NEXT }), 'nothing');
-  assert.equal(now({ what: 'beta', master: SMALL, snapshot: changelog('2.0.0.1') }), 'nothing');
+  assert.equal(now({ what: 'beta', master: SMALL, snapshot: NEXT }), '2.0.11.0-snapshot-1 from snapshot/v2');
+});
+test('merged into master: no more betas, the full release is next', () => {
+  assert.equal(now({ what: 'beta', master: NEXT, snapshot: NEXT, snapshotMerged: true }), 'nothing');
+  assert.equal(now({ what: 'sunday', master: NEXT, snapshot: NEXT, snapshotMerged: true }), '2.0.11.0-release from master');
+});
+test('a fix on snapshot/v2 after the merge gets a beta until it is merged too', () => {
+  const tags = [...OUT, '2.0.11.0-snapshot-1'];
+  assert.equal(now({ what: 'beta', master: NEXT, snapshot: NEXT, tags }), '2.0.11.0-snapshot-2 from snapshot/v2');
 });
 test('beta 2 after new commits, with the next number', () => {
   const tags = [...OUT, '2.1.0.0-snapshot-1'];
