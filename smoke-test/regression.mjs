@@ -50,6 +50,9 @@ export async function regression({ server, test, skip, setup, log }) {
     await test(`startup: "Found ${name}"`, () => assert(server.log.includes(`Found ${name}`), 'not in the server log'));
   }
 
+  await test('startup: shops.json is there within 10 seconds, not only after a shutdown', () =>
+    until('shops.json', () => fs.existsSync(path.join(server.pluginDir, 'QSFindItemAddOn/shops.json'))));
+
   // ---------- world ----------
   await setup('players join (Seller is OP, Buyer is not)', async () => {
     [seller, buyer] = await Promise.all([joinBot(server, 'Seller'), joinBot(server, 'Buyer')]);

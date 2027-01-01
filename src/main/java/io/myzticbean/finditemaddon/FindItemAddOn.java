@@ -56,7 +56,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.Nullable;
 
+import java.lang.module.ModuleDescriptor.Version;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -97,6 +99,8 @@ public final class FindItemAddOn extends JavaPlugin {
 
     public static String serverVersion;
 
+    private static final String QUICKSHOP = "QuickShop-Hikari";
+    private static final String MIN_QUICKSHOP_VERSION = "6.3.0.0";
     private static final int BS_PLUGIN_METRIC_ID = 12382;
     private static final int SPIGOT_PLUGIN_ID = 95104;
     private static final String MODRINTH_PROJECT_SLUG = "asp13ugE";
@@ -109,8 +113,6 @@ public final class FindItemAddOn extends JavaPlugin {
     private static boolean isPluginOutdated = false;
     @Getter
     private static boolean qSReremakeInstalled = false;
-    @Getter
-    private static boolean qSHikariInstalled = false;
     private static QSApi<?, ?> qsApi;
     @Getter
     private static BentoBoxPlugin bentoboxPlugin;
@@ -132,6 +134,14 @@ public final class FindItemAddOn extends JavaPlugin {
     @Override
     public void onEnable() {
 
+        // Before anything else: the listeners and commands already need QuickShop's classes
+        String quickShopProblem = quickShopProblem(Bukkit.getPluginManager().getPlugin(QUICKSHOP));
+        if(quickShopProblem != null) {
+            Logger.logError(quickShopProblem);
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
         if(ENABLE_TRIAL_PERIOD) {
             Logger.logWarning("THIS IS A TRIAL BUILD!");
             LocalDateTime trialEndDate = LocalDate.of(TRIAL_END_YEAR, TRIAL_END_MONTH, TRIAL_END_DAY).atTime(LocalTime.MIDNIGHT);
@@ -147,16 +157,7 @@ public final class FindItemAddOn extends JavaPlugin {
             }
         }
 
-        if(!Bukkit.getPluginManager().isPluginEnabled("QuickShop")
-                && !Bukkit.getPluginManager().isPluginEnabled("QuickShop-Hikari")) {
-            Logger.logInfo("Delaying QuickShop hook as they are not enabled yet");
-        }
-        else if(Bukkit.getPluginManager().isPluginEnabled("QuickShop")) {
-            qSReremakeInstalled = true;
-        }
-        else {
-            qSHikariInstalled = true;
-        }
+        qSReremakeInstalled = Bukkit.getPluginManager().isPluginEnabled("QuickShop");
 
         // Registering Bukkit event listeners
         initBukkitEventListeners();
@@ -183,9 +184,6 @@ public final class FindItemAddOn extends JavaPlugin {
         if(qsApi != null) {
             ShopSearchActivityStorageUtil.saveShopsToFile();
         }
-        else if(!ENABLE_TRIAL_PERIOD) {
-            Logger.logError("Uh oh! Looks like either this plugin has crashed or you don't have QuickShop-Hikari installed.");
-        }
         VirtualThreadScheduler.shutdown();
         Logger.logInfo("Bye!");
     }
@@ -194,10 +192,8 @@ public final class FindItemAddOn extends JavaPlugin {
         serverVersion = Bukkit.getServer().getVersion();
         Logger.logInfo("Server version found: " + serverVersion);
 
-        if(!isQSHikariInstalled()) {
-            Logger.logError("QuickShop-Hikari is required to use this addon. Please install QuickShop and try again!");
-            Logger.logError("Download link:");
-            Logger.logError("» QuickShop-Hikari: https://www.spigotmc.org/resources/100125");
+        if(!Bukkit.getPluginManager().isPluginEnabled(QUICKSHOP)) {
+            Logger.logError("QuickShop-Hikari didn't start, so there are no shops to search. Its own error further up in this log tells you why.");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -239,6 +235,34 @@ public final class FindItemAddOn extends JavaPlugin {
         checkForPluginUpdates();
     }
 
+    /**
+     * Tells you what is wrong with the installed QuickShop, in words a server owner can act on.
+     * Without this check an old QuickShop only shows up later, as a cryptic {@code NoSuchMethodError}.
+     *
+     * @param quickShop the QuickShop-Hikari plugin, or null if the server doesn't have it
+     * @return the problem and how to solve it, or null if all is well. A version that makes no
+     *         sense counts as fine: whoever runs a custom build knows what they are doing.
+     */
+    static @Nullable String quickShopProblem(@Nullable Plugin quickShop) {
+        String problem;
+        if(quickShop == null) {
+            problem = " is not installed";
+        }
+        else {
+            String version = quickShop.getDescription().getVersion();
+            try {
+                if(Version.parse(version.split("-")[0]).compareTo(Version.parse(MIN_QUICKSHOP_VERSION)) >= 0) {
+                    return null;
+                }
+            } catch (IllegalArgumentException _) {
+                return null;
+            }
+            problem = " " + version + " is too old";
+        }
+        return QUICKSHOP + problem + ": this version needs " + QUICKSHOP + " " + MIN_QUICKSHOP_VERSION
+                + " or newer. Get it at https://modrinth.com/plugin/quickshop-hikari";
+    }
+
     private void checkForPluginUpdates() {
         updateChecker = new UpdateChecker();
         updateChecker.isUpdateAvailable(isUpdateAvailable -> {
@@ -256,7 +280,6 @@ public final class FindItemAddOn extends JavaPlugin {
 
     private void initBukkitEventListeners() {
         Logger.logInfo("Registering Bukkit event listeners");
-        this.getServer().getPluginManager().registerEvents(new PluginEnableEventListener(), this);
         this.getServer().getPluginManager().registerEvents(new PlayerCommandSendEventListener(), this);
         this.getServer().getPluginManager().registerEvents(new MenuListener(), this);
         this.getServer().getPluginManager().registerEvents(new PlayerJoinEventListener(), this);
@@ -380,10 +403,6 @@ public final class FindItemAddOn extends JavaPlugin {
 
     public static void setQSReremakeInstalled(boolean qSReremakeInstalled) {
         FindItemAddOn.qSReremakeInstalled = qSReremakeInstalled;
-    }
-
-    public static void setQSHikariInstalled(boolean qSHikariInstalled) {
-        FindItemAddOn.qSHikariInstalled = qSHikariInstalled;
     }
 
     public static QSApi<?, ?> getQsApiInstance() {

@@ -31,5 +31,5 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
       - if: github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'snapshot/')
         run: |
-          echo "::error::master only takes full releases. Please change this pull request's base branch to snapshot/v2.0: click Edit next to the title, then pick it in the base dropdown."
+          echo "::error::master only takes full releases. Please change this pull request's base branch to snapshot/v2: click Edit next to the title, then pick it in the base dropdown."
           exit 1

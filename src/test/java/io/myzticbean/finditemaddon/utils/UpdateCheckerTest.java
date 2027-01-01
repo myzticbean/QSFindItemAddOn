@@ -1,0 +1,99 @@
+package io.myzticbean.finditemaddon.utils;
+
+import io.myzticbean.finditemaddon.FindItemAddOn;
+import io.myzticbean.finditemaddon.config.ConfigProvider;
+import io.myzticbean.finditemaddon.utils.api.modrinth.model.ProjectDetailsResponse;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.PluginDescriptionFile;
+import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/** Nobody should be told to install a version that won't load on their server, or one older than what they have. */
+class UpdateCheckerTest {
+
+    /** Newest first, like Modrinth sends them. */
+    private static final List<ProjectDetailsResponse> ON_MODRINTH = List.of(
+            version("2.0.10.0", "26.3"),
+            version("2.0.10.0-SNAPSHOT-41", "26.3"),
+            version("2.0.9.0", "1.21.11", "26.3"),
+            version("2.0.9.0-SNAPSHOT-40", "1.21.11", "26.3"),
+            version("2.0.8.0", "1.21.4"));
+
+    private static ProjectDetailsResponse version(String number, String... minecraftVersions) {
+        ProjectDetailsResponse version = new ProjectDetailsResponse();
+        version.setVersionNumber(number);
+        version.setGameVersions(List.of(minecraftVersions));
+        return version;
+    }
+
+    private static String newerVersion(String current, String minecraftVersion) {
+        return UpdateChecker.newerVersion(ON_MODRINTH, current, minecraftVersion)
+                .map(ProjectDetailsResponse::getVersionNumber).orElse("nothing");
+    }
+
+    @Test
+    void offersOnlyNewerVersionsMadeForThisMinecraftVersion() {
+        assertEquals("2.0.10.0", newerVersion("2.0.9.0", "26.3"));
+        assertEquals("nothing", newerVersion("2.0.9.0", "1.21.11"));
+        assertEquals("nothing", newerVersion("2.0.9.0", "1.21.4"));
+        assertEquals("nothing", newerVersion("2.0.10.0", "26.3"));
+    }
+
+    @Test
+    void keepsReleasesAndSnapshotsApart() {
+        assertEquals("2.0.10.0-SNAPSHOT-41", newerVersion("2.0.9.0-SNAPSHOT-40", "26.3"));
+        assertEquals("nothing", newerVersion("2.0.10.0-SNAPSHOT-41", "26.3"));
+    }
+
+    @Test
+    void staysQuietAboutAVersionThatWasNeverPublished() {
+        assertEquals("nothing", newerVersion("2.0.11.0-SNAPSHOT", "26.3"));
+    }
+
+    @Test
+    void tellsEachAdminOnlyOnce() {
+        Plugin plugin = mock(Plugin.class);
+        when(plugin.getDescription()).thenReturn(new PluginDescriptionFile("QSFindItemAddOn", "2.0.9.0", "a.Main"));
+        try (MockedStatic<FindItemAddOn> addOn = mockStatic(FindItemAddOn.class)) {
+            ConfigProvider config = mock(ConfigProvider.class);
+            addOn.when(FindItemAddOn::getConfigProvider).thenReturn(config);
+            addOn.when(FindItemAddOn::getInstance).thenReturn(plugin);
+            addOn.when(FindItemAddOn::isPluginOutdated).thenReturn(true);
+            Player first = admin();
+            join(first);
+            join(first);
+            Player second = admin();
+            join(second);
+            verify(first, times(2)).sendMessage(anyString()); // the news and the link, from the first join only
+            verify(second, times(2)).sendMessage(anyString());
+        }
+    }
+
+    private static Player admin() {
+        Player player = mock(Player.class);
+        when(player.isOp()).thenReturn(true);
+        when(player.getName()).thenReturn("Admin");
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        return player;
+    }
+
+    private static void join(Player player) {
+        PlayerJoinEvent event = mock(PlayerJoinEvent.class);
+        when(event.getPlayer()).thenReturn(player);
+        // The listener makes a new checker for every join, so the memory has to outlive it
+        new UpdateChecker().notifyPlayerAboutUpdateOnJoin(event);
+    }
+}
