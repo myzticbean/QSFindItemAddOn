@@ -1,5 +1,5 @@
 # Shop Search AddOn for QuickShop
-### Version: 2.0.9.0-SNAPSHOT
+### Version: 2.0.9.0-release
 
 An unofficial add-on for [QuickShop-Hikari](https://www.spigotmc.org/resources/100125/) that gives your players an in-game `/finditem` command to search every shop on the server at once, instead of walking around hoping to spot the right sign.
 
